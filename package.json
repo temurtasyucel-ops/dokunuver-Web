@@ -3,17 +3,25 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "build:cloudflare": "next build && opennextjs-cloudflare build --skipNextBuild --skipWranglerConfigCheck",
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "check:cloudflare": "node scripts/check-cloudflare.mjs"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@pdf-lib/fontkit": "^1.1.1",
     "jszip": "^3.10.1",
-    "next": "15.5.24",
+    "next": "^15.5.31",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
     "react": "19.1.0",
     "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "miniflare": "^4.20260730.0",
+    "preact": "^11.3.0"
   }
 }
