@@ -1,12 +1,12 @@
 CREATE TABLE IF NOT EXISTS profiles (
- slug TEXT PRIMARY KEY, owner_id TEXT, name TEXT NOT NULL, industry TEXT NOT NULL, city TEXT NOT NULL,
+ slug TEXT PRIMARY KEY, owner_id TEXT, form_type TEXT NOT NULL DEFAULT 'appointment', name TEXT NOT NULL, industry TEXT NOT NULL, city TEXT NOT NULL,
  description TEXT NOT NULL, phone TEXT NOT NULL, service TEXT NOT NULL,
  plan TEXT NOT NULL CHECK(plan IN ('web','records','auto')),
  state TEXT NOT NULL CHECK(state IN ('draft','trial','active','paused','cancelled')),
  until_date TEXT NOT NULL, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS requests (
- id TEXT PRIMARY KEY, profile TEXT REFERENCES profiles(slug), business TEXT NOT NULL, phone TEXT NOT NULL,
+ id TEXT PRIMARY KEY, profile TEXT REFERENCES profiles(slug), form_type TEXT NOT NULL DEFAULT 'inquiry', preferred TEXT, business TEXT NOT NULL, phone TEXT NOT NULL,
  plan TEXT NOT NULL, note TEXT NOT NULL, stage TEXT NOT NULL DEFAULT 'new' CHECK(stage IN ('new','contact','won','closed')),
  created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, followup TEXT NOT NULL, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

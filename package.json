@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "build:cloudflare": "next build && opennextjs-cloudflare build --skipNextBuild --skipWranglerConfigCheck",
+    "preview:platform": "node scripts/preview-platform.mjs",
+    "test": "node --test tests/*.test.mjs",
     "build:business": "node scripts/build-business.mjs",
     "dev": "next dev",
     "build": "next build",
