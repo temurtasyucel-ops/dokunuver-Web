@@ -19,10 +19,10 @@ const runtime = new Miniflare({
   assets: {routerConfig:{has_user_worker:true},directory:".open-next/assets",binding:"ASSETS"}
 });
 try {
-  for (const route of ["/","/urunler/iban","/i/demo","/panel/login","/images/google-yorum-nfc.png"]) {
+  for (const route of ["/nfc","/urunler/iban","/i/demo","/panel/login","/images/google-yorum-nfc.png"]) {
     const response = await runtime.dispatchFetch("https://example.com"+route);
     assert.equal(response.status,200,route);
-    if (route === "/") assert.match(await response.text(),/İŞLETME PAKETLERİ/);
+    if (route === "/nfc") assert.match(await response.text(),/İŞLETME PAKETLERİ/);
     else assert.ok((await response.arrayBuffer()).byteLength > 0);
     console.log(route, response.status);
   }

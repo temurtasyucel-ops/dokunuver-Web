@@ -17,20 +17,20 @@ export function Icon({ name = "arrow", className }) {
 }
 
 export function Brand() {
-  return <Link href="/" className={styles.brand} aria-label="DOKUNUVER ana sayfa"><span className={styles.wordmark}><img src="/images/dokunuver-logo.png" alt="DOKUNUVER — Dokun. Bağlan." width="1254" height="1254" /></span></Link>;
+  return <a href="/" className={styles.brand} aria-label="DOKUNUVER ana sayfa"><span className={styles.wordmark}><img src="/images/dokunuver-logo.png" alt="DOKUNUVER — Dokun. Bağlan." width="1254" height="1254" /></span></a>;
 }
 
 export function Header() {
   return <header className={styles.header}><div className={styles.headerInner}><Brand />
-    <nav className={styles.desktopNav} aria-label="Ana menü"><Link href="/#paketler">Paketler</Link><Link href="/#urunler">Ürünler</Link><Link href="/#nasil-calisir">Nasıl çalışır?</Link><Link href="/#sorular">Sık sorulanlar</Link></nav>
+    <nav className={styles.desktopNav} aria-label="Ana menü"><Link href="/nfc#paketler">Paketler</Link><Link href="/nfc#urunler">Ürünler</Link><Link href="/nfc#nasil-calisir">Nasıl çalışır?</Link><Link href="/nfc#sorular">Sık sorulanlar</Link></nav>
     <a className={styles.navOrder} href={orderLink()} target="_blank" rel="noreferrer">İletişime geç <Icon /></a>
-    <details className={styles.mobileMenu}><summary aria-label="Menüyü aç">Menü <span>＋</span></summary><nav aria-label="Mobil menü"><Link href="/#paketler">Paketler</Link><Link href="/#urunler">Ürünler</Link><Link href="/#nasil-calisir">Nasıl çalışır?</Link><Link href="/#sorular">Sık sorulanlar</Link><Link href="/iletisim">İletişim</Link></nav></details>
+    <details className={styles.mobileMenu}><summary aria-label="Menüyü aç">Menü <span>＋</span></summary><nav aria-label="Mobil menü"><Link href="/nfc#paketler">Paketler</Link><Link href="/nfc#urunler">Ürünler</Link><Link href="/nfc#nasil-calisir">Nasıl çalışır?</Link><Link href="/nfc#sorular">Sık sorulanlar</Link><Link href="/iletisim">İletişim</Link></nav></details>
   </div></header>;
 }
 
 export function Footer() {
   return <footer className={styles.footer}><div className={styles.footerTop}><div><Brand /><p>Fiziksel dünyadan dijitale.<br />Bir dokunuşla.</p></div>
-    <div><span>KEŞFET</span><Link href="/#paketler">Paketler</Link><Link href="/#urunler">Kartlarımız</Link><Link href="/#nasil-calisir">Nasıl çalışır?</Link><Link href="/iletisim">İletişim</Link></div>
+    <div><span>KEŞFET</span><Link href="/nfc#urunler">Kartlarımız</Link><Link href="/nfc#nasil-calisir">Nasıl çalışır?</Link><Link href="/iletisim">İletişim</Link></div>
     <div><span>BİLGİ</span><Link href="/gizlilik">Gizlilik politikası</Link><Link href="/kvkk">KVKK aydınlatma metni</Link><a href={orderLink()} target="_blank" rel="noreferrer">WhatsApp</a></div></div>
     <div className={styles.footerBottom}><span>© {new Date().getFullYear()} DOKUNUVER</span><span>Dokun. Bağlan.</span></div></footer>;
 }
@@ -78,7 +78,7 @@ export function ProductPage({ content, id }) {
   if (!product) notFound();
   const story = productStory(product), { settings } = content;
   return <Shell><Banner banner={content.banner} /><section className={styles.detailSection} style={{ "--accent": story.accent }}>
-    <div className={styles.breadcrumb}><Link href="/">Ana sayfa</Link><span>/</span><Link href="/#paketler">Paketler</Link><Link href="/#urunler">Kartlar</Link><span>/</span><span>{product.title}</span></div>
+    <div className={styles.breadcrumb}><a href="/">Ana sayfa</a><span>/</span><Link href="/nfc#paketler">Paketler</Link><Link href="/nfc#urunler">Kartlar</Link><span>/</span><span>{product.title}</span></div>
     <div className={styles.detailGrid}><div className={styles.detailVisual}><span className={styles.eyebrow}>{story.label}</span><img src={product.image} alt={`DOKUNUVER ${product.title}`} width="1181" height="1181" fetchPriority="high" /><div><Icon name="nfc" /> NFC <span>+</span><Icon name="qr" /> QR</div></div>
       <div className={styles.detailInfo}><span className={styles.eyebrow}>{story.category}</span><h1>{product.title}</h1><p className={styles.detailLead}>{story.benefit}</p><p>{product.description}</p><div className={styles.detailPrice}><ProductPrice product={product} /></div>
         <div className={styles.detailTerms}><span>10 × 10 cm</span><span>Hazır yapışkanlı</span><span>NFC + QR</span></div>
@@ -86,5 +86,5 @@ export function ProductPage({ content, id }) {
         <ul className={styles.benefitList}>{story.benefits.map(text => <li key={text}><Icon name="check" />{text}</li>)}</ul>
       </div></div>
   </section><section className={`${styles.section} ${styles.productStory}`}><span className={styles.eyebrow}>GÜNLÜK HAYATTA DOKUNUVER</span><h2>{story.headline.split("\n").map((line,i) => <span key={line}>{i > 0 && <br />}{line}</span>)}</h2><p>{story.audience}</p>{story.note && <div className={styles.productNote}><Icon name={id === "iban" ? "check" : "chat"} /><p>{story.note}</p></div>}</section>
-    <HowItWorks /><section className={styles.section}><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>KOLEKSİYONU KEŞFEDİN</span><h2>Diğer bağlantılarınız<br />için de bir kart var.</h2></div><Link href="/#urunler" className={styles.textLink}>Tüm kartlar <Icon /></Link></div><div className={styles.relatedGrid}>{visibleProducts(content).filter(p => p.id !== id).slice(0,3).map(p => <ProductCard product={p} compact key={p.id} />)}</div></section><FAQ settings={settings} /><OrderCTA settings={settings} /></Shell>;
+    <HowItWorks /><section className={styles.section}><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>KOLEKSİYONU KEŞFEDİN</span><h2>Diğer bağlantılarınız<br />için de bir kart var.</h2></div><Link href="/nfc#urunler" className={styles.textLink}>Tüm kartlar <Icon /></Link></div><div className={styles.relatedGrid}>{visibleProducts(content).filter(p => p.id !== id).slice(0,3).map(p => <ProductCard product={p} compact key={p.id} />)}</div></section><FAQ settings={settings} /><OrderCTA settings={settings} /></Shell>;
 }

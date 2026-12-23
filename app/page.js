@@ -1,21 +1,4 @@
-import PackageBuilder from "./components/storefront/PackageBuilder";
-import Link from "next/link";
-import { getSiteContent } from "../lib/site-content-server";
-import { effectivePrice, standSummary, visibleProducts } from "../lib/site-content.mjs";
-import { Shell, Banner, Button, Icon, ProductCard, HowItWorks, FAQ, OrderCTA } from "./components/storefront/Storefront";
-import styles from "./components/storefront/storefront.module.css";
-export const dynamic = "force-dynamic";
-export const metadata = { title: "DOKUNUVER | NFC Kart ve Dijital Bağlantı Çözümleri", description: "Google Yorum, Instagram, WhatsApp, IBAN ve İlan kartları. Gerçek dünyadan dijitale, NFC + QR ile bir dokunuşta bağlanın." };
-export default async function Home() {
- const content = await getSiteContent();
- const products = visibleProducts(content);
- const google = products.find(p => p.id === "google-yorum") || products[0], instagram = products.find(p => p.id === "instagram") || products[1];
- return <Shell><Banner banner={content.banner} />
-  <section className={styles.hero}><div className={styles.heroCopy}><span className={styles.eyebrow}><span className={styles.statusDot} />İŞLETMELER İÇİN NFC + QR</span><h1>Bir dokunuşla<br /><em>yorum alın.</em></h1><p>Müşterileriniz telefonlarını karta yaklaştırsın. Google’da deneyimlerini paylaşsın, WhatsApp’tan sipariş versin veya Instagram’da sizi takip etsin.</p><div className={styles.heroActions}><Button href="#paketler">Paketini oluştur</Button><Button href="#urunler" secondary>Tüm kartlar</Button></div><div className={styles.heroMeta}><span><Icon name="check" />NFC + QR birlikte</span><span><Icon name="check" />Size özel hazırlanır</span></div></div>
-  <div className={styles.heroVisual}><span className={styles.visualLabel}>DOKUN. BAĞLAN.</span><span className={styles.visualNumber}>{products.length ? `01 / ${String(products.length).padStart(2, "0")}` : "NFC + QR"}</span>{instagram && <div className={styles.backCard}><img src={instagram.image} alt={instagram.title} width="1181" height="1181" /></div>}{google ? <Link href={`/urunler/${google.id}`} className={styles.heroCard}><img src={google.image} alt={google.title} width="1181" height="1181" fetchPriority="high" /></Link> : <div className={styles.heroCard}><img src={content.settings.hero_image} alt="DOKUNUVER NFC" width="1280" height="1280" /></div>}<div className={styles.heroFloat}><Icon name="nfc" /><div><strong>Bir dokunuş yeter.</strong><span>Telefonu yaklaştırın veya QR kodu okutun.</span></div><a href="#nasil-calisir" aria-label="NFC ve QR nasıl çalışır?"><Icon /></a></div></div></section>
-  <div className={styles.trustStrip}><span>HER BAĞLANTI İÇİN BİR DOKUNUVER</span><div>{products.slice(0,5).map(p => <span key={p.id}>{p.title.replace(" Kartı", "")}</span>)}</div></div>
-  <div id="package-root"><PackageBuilder products={products.map(p => ({...p, price: effectivePrice(p)}))} settings={content.settings} /></div>
-  <section id="urunler" className={styles.collection}><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>KART KOLEKSİYONU</span><h2>Size en uygun<br />bağlantıyı seçin.</h2></div><p>Farklı bağlantılar. Tek bir kolaylık.<br />Her kartta NFC ve QR birlikte.</p></div>{!products.length && <p>Yeni kartlarımızı hazırlıyoruz. Bilgi almak için bize ulaşabilirsiniz.</p>}<div className={styles.productGrid}>{products.map(p => <ProductCard key={p.id} product={p} />)}<div className={styles.smartTile}><div><img src={content.settings.hero_image} alt="" width="1280" height="1280" /><span className={styles.eyebrow}>SMART LINK</span><h3>Kartınız aynı.<br />Bağlantınız yeni.</h3><p>Sosyal medya veya ilan bağlantınız değiştiğinde kartınızı değiştirmeyin. Hedef bağlantınızı güncelleyelim.</p></div><a href="#smart-link" className={styles.textLink}>Smart Link’i keşfedin <Icon /></a></div></div><div className={styles.collectionNote}><span>10 × 10 cm · Hazır yapışkanlı arka yüz</span><span>{standSummary(content.settings)} · {content.settings.shipping_text}</span></div></section>
-  <HowItWorks /><section id="smart-link" className={styles.smartSection}><div><span className={styles.eyebrow}>DEĞİŞİME HAZIR</span><h2>Bağlantılar değişir.<br />Kartınız sizinle kalır.</h2><p>Instagram kullanıcı adınız, WhatsApp numaranız veya ilanınız değişebilir. Smart Link ile mevcut kartınızın hedefini güncelleyebiliriz. Yeniden baskıya gerek kalmaz.</p><p>IBAN Kartı’nda ise doğrulanmış finansal bilgiler güvenlik için kilitlenir.</p></div><div className={styles.smartDemo}><div className={styles.smartDemoHeader}><Icon name="link" /><span>AYNI KART · YENİ HEDEF</span></div><div><span>FİZİKSEL KARTINIZ</span><strong>dokunuver.com.tr/x/…</strong></div><div><span>GÜNCELLENEBİLEN BAĞLANTI</span><strong>Yeni profiliniz veya ilanınız <Icon name="check" /></strong></div><small>Örnek yönlendirme akışı</small></div></section>
-  <FAQ settings={content.settings} /><OrderCTA settings={content.settings} /></Shell>;
-}
+import { redirect } from "next/navigation";
+
+// The Cloudflare front Worker serves the business homepage at /.
+export default function StoreEntry(){ redirect("/nfc"); }

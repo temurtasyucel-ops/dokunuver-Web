@@ -1,16 +1,27 @@
-# Dokunuver yayını
+# Dokunuver işletme platformu
 
-## Üretim uygulaması
+## Yayın yapısı
 
-Node 24 ile npm ci, npm run build:cloudflare ve npm run check:cloudflare çalıştırılır. OpenNext derlemesi ve yerel Workers testi ayrı adımlardır. cf build bu OpenNext projesini desteklemiyor. Kontrol betiği .preview/production.mjs modülünü oluşturur ve Miniflare ile doğrular. Yerel test Supabase'e bağlanmaz.
+- Ana siteyi dokunuver-web Worker sunar. Kaynak kod business/ dizinindedir. Web sitesi, kayıt sistemi ve otomasyon başvuruları /basvuru adresinden alınır.
+- D1 veritabanı dokunuver-isletme, DB bağlaması üzerinden kullanılır. İlk kurulum şeması business/schema.sql dosyasındadır. Profil, abonelik değişiklikleri, talepler ve kısa süreli hız sınırı kayıtları ayrı tablolarda tutulur.
+- /yonetim için Supabase Auth kullanılır. supabase/dokunuver-manager.sql yalnızca oturum sahibinin site_admins kaydını sınar. PUBLIC_KEY herkese açık Dokunuver anahtarıdır.
+- NFC bağlaması dokunuver-nfc Worker’ına gider. Bu Worker, Next.js uygulamasını ve statik dosyaları sunar. /nfc, /urunler, /x, /i, /panel ve /api yolları korunur. NFC Worker’ının bağımsız workers.dev adresi kapalı tutulur.
+- Alan adının bütün yolları dokunuver-web’e gider. Yeni Worker içinde Vercel’e geri dönüş yoktur. METUnic kaynak ad sunucuları ns1.metunic.com.tr ve ns2.metunic.com.tr idi. Cloudflare hedefleri bailey.ns.cloudflare.com ve ignat.ns.cloudflare.com. Eski A kaydı 216.198.79.1 idi. Geri dönüş gerekirse önce mevcut Vercel yayınını kontrol edin.
 
-Workers dağıtımında .preview/production.mjs ES modülü, .open-next/assets dizini ASSETS bağlaması, nodejs_compat ve global_fetch_strictly_public bayrakları, 2026-08-06 uyumluluk tarihi ve aynı Worker'a WORKER_SELF_REFERENCE servis bağlaması kullanılır. Bu adımlar otomatik yayımlama yapmaz.
+## Yönetim
 
-- NEXT_PUBLIC_SUPABASE_URL ve NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY değerleri derleme ve çalışma ortamında Dokunuver projesinden alınır.
-- SUPABASE_SECRET_KEY yalnızca Worker secret olarak tanımlanır. Kaynak koduna veya istemciye eklenmez.
-- VERCEL_ENV değeri önizlemede preview olmalı. Bazı panel işlemleri bu değere bağlıdır. Önizleme için üretim yazma anahtarı kullanılmamalı.
-- Katalog fiyatı, oturum, yetkisiz istekler, mevcut /x/ ve /i/ bağlantıları, PDF üretimi ve medya erişimi doğrulanmadan trafiği değiştirmeyin. DNS kayıtlarını kayıt kuruluşundaki listeyle karşılaştırın. Eski yayını geri dönüş için saklayın.
+1. /yonetim üzerinden Dokunuver yönetici hesabıyla giriş yapın. /panel eski NFC operasyonlarına ayrılmıştır.
+2. Gelen başvurudan profil taslağı oluşturun veya yeni profil açın. Profil adresi kayıt sonrasında değişmez.
+3. Bir işletmeye başvuru erişimi vermek için o işletmeye ait doğrulanmış Supabase Auth hesabının kullanıcı kimliğini girin. Otomatik hesap açılmaz ve davet gönderilmez. Alanı boş bırakmak yalnızca yöneticilere erişim verir.
+4. Deneme veya aktif durumunu seçip son geçerlilik gününü kaydedin. Profil o gün Türkiye saatiyle gün sonuna kadar yayında kalır. Duraklatma ve iptal yayını kapatır. Bir ay veya on iki ay uzatma manuel yapılır. Kredi kartı veya otomatik ödeme yoktur.
+5. Web sitesi planında iletişim profili sunulur. Kayıt ve otomasyon planlarında başvuru formu da bulunur. Talep kesinleşmiş randevu sayılmaz. Sistem takip zamanını 24 saat sonrasına ayarlar. Yönetim ekranında son 500 başvuru ve son 100 abonelik değişikliği gösterilir. Otomatik e-posta ya da WhatsApp gönderilmez.
 
-## Bağımsız mağaza önizlemesi
+## Derleme
 
-.preview/catalog.json içine yalnızca yayımlanabilir katalog verisini (catalog_version, settings, banner, products) koyup node scripts/store-preview.mjs çalıştırın. Üretilen .preview/worker.mjs ayrı bir Worker modülüdür. Fiyatlar anlık kopyadır. Değiştiğinde yeniden üretin. Görseller depodaki sabit sürümden gelir. Panel ve gerçek kart çözümleme rotaları bu önizlemeye dahil değildir. Alan adını bu önizlemeye bağlamayın.
+Node 24 kullanın. npm ci sonrasında npm run build:business ön uç Worker'ını .preview/business.mjs olarak hazırlar. node --test tests/*.test.mjs ile yerel sınamaları çalıştırın. Yönetim senaryoları yalıtılmış SQLite ve taklit kimlik sağlayıcısı kullanır.
+
+NFC derlemesinden önce NEXT_PUBLIC_SUPABASE_URL ve NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY değerlerini Dokunuver projesine göre ayarlayın. npm run build:cloudflare ve npm run check:cloudflare ile .preview/production.mjs modülünü üretin. Yerel Workers sınamasında sunucu anahtarı gerekmez. cf build bu OpenNext projesini desteklemediğinden OpenNext ve esbuild kullanılır.
+
+Workers API ile dokunuver-nfc yayını için .open-next/assets dosyalarını ASSETS bağlamasıyla yükleyin. scripts/asset-manifest.mjs manifest üretir. scripts/upload-bucket.mjs yalnızca Cloudflare’ın geçici yükleme oturumu için yardımcıdır. Uyumluluk tarihi 2026-08-06, bayraklar nodejs_compat ve global_fetch_strictly_public. Sunucu anahtarı SUPABASE_SECRET_KEY sadece NFC Worker içinde şifreli olarak saklanır. Güncellemede secret_text bağlamalarını koruyun. Ana site uyumluluk tarihi 2026-09-01. Derleme yayımlama yapmaz.
+
+Eski scripts/store-preview.mjs yalnızca sabit kataloglu deneme sürümüne aittir. Üretim kaynağı olarak kullanılmaz.

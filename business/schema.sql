@@ -1,0 +1,25 @@
+CREATE TABLE IF NOT EXISTS profiles (
+ slug TEXT PRIMARY KEY, owner_id TEXT, name TEXT NOT NULL, industry TEXT NOT NULL, city TEXT NOT NULL,
+ description TEXT NOT NULL, phone TEXT NOT NULL, service TEXT NOT NULL,
+ plan TEXT NOT NULL CHECK(plan IN ('web','records','auto')),
+ state TEXT NOT NULL CHECK(state IN ('draft','trial','active','paused','cancelled')),
+ until_date TEXT NOT NULL, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS requests (
+ id TEXT PRIMARY KEY, profile TEXT REFERENCES profiles(slug), business TEXT NOT NULL, phone TEXT NOT NULL,
+ plan TEXT NOT NULL, note TEXT NOT NULL, stage TEXT NOT NULL DEFAULT 'new' CHECK(stage IN ('new','contact','won','closed')),
+ created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, followup TEXT NOT NULL, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS request_queue ON requests(stage,followup);
+CREATE INDEX IF NOT EXISTS profile_owner ON profiles(owner_id);
+CREATE INDEX IF NOT EXISTS request_profile ON requests(profile);
+CREATE TABLE IF NOT EXISTS limits (key TEXT PRIMARY KEY, amount INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS changes (
+ id INTEGER PRIMARY KEY, slug TEXT NOT NULL, plan TEXT NOT NULL, state TEXT NOT NULL, until_date TEXT NOT NULL, changed TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TRIGGER IF NOT EXISTS log_create AFTER INSERT ON profiles BEGIN
+ INSERT INTO changes(slug,plan,state,until_date) VALUES(new.slug,new.plan,new.state,new.until_date);
+END;
+CREATE TRIGGER IF NOT EXISTS log_change AFTER UPDATE ON profiles WHEN old.plan<>new.plan OR old.state<>new.state OR old.until_date<>new.until_date BEGIN
+ INSERT INTO changes(slug,plan,state,until_date) VALUES(new.slug,new.plan,new.state,new.until_date);
+END;

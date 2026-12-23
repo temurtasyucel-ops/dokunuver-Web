@@ -8,7 +8,7 @@ data.products = visibleProducts(data);
 const result = await build({
   stdin: { contents: `
     import { render } from "preact";
-    import Home from "./app/page";
+    import Home from "./app/nfc/page";
     import Contact from "./app/iletisim/page";
     import { ProductPage } from "./app/components/storefront/Storefront";
     import "./app/globals.css";
@@ -32,8 +32,8 @@ const result = await build({
     b.onResolve({filter:/^(next\/(link|navigation)|.*site-content-server)$/}, a => ({
       path: a.path.split("/").pop(), namespace:"preview"
     }));
-    b.onLoad({filter:/.*/,namespace:"preview"}, a => ({contents:
-      a.path==="link" ? 'export default "a"' :
+    b.onLoad({filter:/.*/,namespace:"preview"}, a => ({resolveDir:process.cwd(),contents:
+      a.path==="link" ? 'import {h} from "preact";export default function Link({href,...props}){return h("a",{...props,href:href.replace(/^\\/nfc#/,"/#")})}' :
       a.path==="navigation" ? 'export function notFound(){location.replace("/")}' :
       "export const getSiteContent=async()=>" + JSON.stringify(data).replace(/^\{/, "({") + ")"
     }));

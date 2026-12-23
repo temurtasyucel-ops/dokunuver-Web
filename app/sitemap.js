@@ -6,7 +6,8 @@ export default async function sitemap() {
   const products = visibleProducts(await getSiteContent());
   return [
     { url: baseUrl, changeFrequency: "weekly", priority: 1 },
-    ...products.map(p => ({ url: `${baseUrl}/urunler/${p.id}`, changeFrequency: "monthly", priority: 0.8 })),
+    { url: baseUrl + "/nfc", changeFrequency: "monthly", priority: 0.4 },
+    ...products.map(p => ({ url: `${baseUrl}/urunler/${p.id}`, changeFrequency: "monthly", priority: 0.4 })),
     { url: `${baseUrl}/iletisim`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${baseUrl}/gizlilik`, changeFrequency: "yearly", priority: 0.3 },
   ];

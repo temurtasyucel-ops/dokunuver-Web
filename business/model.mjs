@@ -1,0 +1,31 @@
+export const plans = { web:"Web sitesi", records:"Kayıt sistemi", auto:"Otomasyon" };
+export const states = { draft:"Taslak", trial:"Deneme", active:"Aktif", paused:"Durduruldu", cancelled:"İptal" };
+export const stages = { new:"Yeni", contact:"Görüşülüyor", won:"Tamamlandı", closed:"Kapandı" };
+export const today = (now=Date.now()) => new Date(now+10800000).toISOString().slice(0,10);
+export const live = (p, day=today()) => !!p && ["active","trial"].includes(p.state) && p.until_date >= day;
+export function phone(value){
+  const digits=String(value||"").replace(/[\s()+-]/g,"").replace(/^(?:90|0)(?=\d{10}$)/,"");
+  return /^[2345]\d{9}$/.test(digits) ? "90"+digits : "";
+}
+export function field(value, max, min=1) {
+  const v=typeof value==="string"?value.trim():"";
+  if(v.length<min||v.length>max||/[\0-\x08]/.test(v)) throw new RangeError();
+  return v;
+}
+export function profile(p){
+  const slug=field(p.slug,50,3);
+  if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)||slug==="demo"||!Object.hasOwn(plans,p.plan)||!Object.hasOwn(states,p.state)||!phone(p.phone))throw new RangeError();
+  const d=field(p.until_date,10,10);
+  if(!/^20\d\d-\d\d-\d\d$/.test(d)||new Date(d).toISOString().slice(0,10)!==d)throw new RangeError();
+  return { slug,name:field(p.name,80,2),industry:field(p.industry,60),city:field(p.city,60),description:field(p.description,400),phone:phone(p.phone),service:field(p.service,90),plan:p.plan,state:p.state,until_date:d };
+}
+export function requestData(p, owner){
+  if(!phone(p.phone)||!Object.hasOwn(plans,p.plan)||p.url||p.ack!=="on")throw new RangeError();
+  return [owner?.slug??null,field(p.business,80,2),phone(p.phone),owner?.plan??p.plan,field(p.note,400,0)];
+}
+export function renew(date, months){
+  const d=new Date(date+"T00:00:00Z"), day=d.getUTCDate();
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()+months);
+  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+  d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10);
+}
