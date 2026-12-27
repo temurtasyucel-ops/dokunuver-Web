@@ -15,7 +15,7 @@ export const page = (
 <title>${esc(heading)} | Dokunuver</title><meta name="description" content="${esc(description)}">
 ${adminKey ? `<meta name="robots" content="noindex"><meta name="public-key" content="${esc(adminKey)}">` : ""}
 <link rel="stylesheet" href="/isletme.css"><script defer src="/isletme.js"></script></head>
-<body><header><a class="brand" href="/"><i>✳</i>dokunuver</a><nav><a href="/#cozumler">Çözümler</a><a href="/isletme/demo">Örnek profil</a><a href="/#surec">Nasıl çalışır?</a></nav><a class="btn dark" href="/#basla">Teklif al ↗</a></header>
+<body><header><a class="brand" href="/"><i>✳</i>dokunuver</a>${adminKey ? '<a href="/">Siteye dön ↗</a>' : `<nav><a href="/#cozumler">Çözümler</a><a href="/isletme/demo">Örnek profil</a><a href="/#surec">Nasıl çalışır?</a></nav><a class="btn dark" href="/#basla">Teklif al ↗</a>`}</header>
 <main>${content}</main><footer><a class="brand" href="/"><i>✳</i>dokunuver</a><a href="/#cozumler">Hizmetler</a><a href="/isletme/demo">Örnek profil</a><a href="/nfc">Hediye ve özel NFC</a><a href="/kvkk">KVKK</a><a href="/gizlilik">Gizlilik</a><a href="/yonetim">Yönetim</a></footer></body></html>`;
 
 function form(owner = "", demo = false, kind = "inquiry", chosen = "web") {
@@ -94,7 +94,7 @@ export function publicProfile(p, demo = false) {
 export function admin(key) {
   return page(
     "İşletme yönetimi",
-    '<section id="admin"><h2>İşletme yönetimi</h2><div id="desk"></div></section>',
+    '<section id="admin"><h2>Yönetim paneli</h2><div id="desk"></div></section>',
     key,
   );
 }

@@ -1,3 +1,4 @@
+import { progress, field, legacy } from "./model.mjs";
 import { cardInfo } from "./views.mjs";
 import { kinds, steps } from "./model.mjs";
 import { live, profile, requestData, stages, today } from "./model.mjs";
@@ -79,6 +80,25 @@ async function handle(req, env) {
   if (get && path === "/nfc") return html(cardInfo());
   if (get && /^\/urunler(?:\/|$)/i.test(path))
     return Response.redirect(url.origin + "/nfc", 301);
+  if (
+    get &&
+    req.headers.get("sec-fetch-dest") !== "iframe" &&
+    !req.headers.has("rsc")
+  ) {
+    if (
+      [
+        "/panel",
+        "/panel/",
+        "/panel/login",
+        "/panel/ozet",
+        "/yonetim/",
+      ].includes(path)
+    )
+      return Response.redirect(url.origin + "/yonetim", 302);
+    const section = Object.keys(legacy).find((k) => legacy[k][1] === path);
+    if (section)
+      return Response.redirect(url.origin + "/yonetim#" + section, 302);
+  }
   const key = Object.keys(paths).find((k) => paths[k] === path);
   if (get && key) return html(service(key));
   if (get && path === "/robots.txt")
@@ -204,6 +224,7 @@ async function handle(req, env) {
           ["requests", "profile", "created DESC LIMIT 500"],
           ["changes", "slug", "id DESC LIMIT 100"],
           ["card_jobs", "profile", "created DESC"],
+          ...(who.admin ? [["work_items", "profile", "updated DESC"]] : []),
         ].map(([table, key, order]) => {
           const stmt = db.prepare(
             "SELECT * FROM " +
@@ -221,10 +242,50 @@ async function handle(req, env) {
         requests: rows[1].results,
         changes: rows[2].results,
         cards: rows[3].results,
+        work: rows[4]?.results || [],
         day: today(),
       });
     }
     const p = await body(req);
+    if (p.action === "work") {
+      if (!who.admin) return error("Yönetici gerekli.", 403);
+      if (
+        !Object.hasOwn(progress, p.kind) ||
+        !Object.hasOwn(progress[p.kind], p.state)
+      )
+        return error("Durum geçersiz.");
+      const slug = fieldSlug(p.profile);
+      if (!(await find(slug))) return error("Müşteri bulunamadı.", 404);
+      const due = field(p.due, 10, 0);
+      if (
+        due &&
+        (!/^20\d\d-\d\d-\d\d$/.test(due) ||
+          new Date(due).toISOString().slice(0, 10) !== due)
+      )
+        return error("Tarih geçersiz.");
+      const values = [
+        field(p.title, 100),
+        p.state,
+        due,
+        field(p.notes, 600, 0),
+      ];
+      const r = p.id
+        ? await db
+            .prepare(
+              "UPDATE work_items SET title=?,state=?,due=?,notes=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND profile=? AND kind=? AND revision=?",
+            )
+            .bind(...values, fieldSlug(p.id), slug, p.kind, p.revision)
+            .run()
+        : await db
+            .prepare(
+              "INSERT INTO work_items(title,state,due,notes,id,profile,kind) VALUES(?,?,?,?,?,?,?)",
+            )
+            .bind(...values, crypto.randomUUID(), slug, p.kind)
+            .run();
+      return r.meta.changes
+        ? json({ ok: true })
+        : error("Kayıt değişti. Listeyi yenileyin.", 409);
+    }
     if (p.action === "card") {
       const slug = fieldSlug(p.profile);
       if (

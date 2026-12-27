@@ -1,3 +1,27 @@
+import { progress, legacy } from "./model.mjs";
+import { createPanelClient } from "../lib/panel-client.mjs";
+const shared =
+  document.querySelector("#desk") &&
+  createPanelClient({
+    storage: localStorage,
+    fetchImpl: fetch,
+    lock: (fn) =>
+      navigator.locks
+        ? navigator.locks.request("dokunuver-session-refresh", fn)
+        : fn(),
+    refresh: (refresh_token) =>
+      fetch(
+        "https://lyqyrmncrnlniqzdjxcx.supabase.co/auth/v1/token?grant_type=refresh_token",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: $('meta[name="public-key"]').content,
+          },
+          body: JSON.stringify({ refresh_token }),
+        },
+      ),
+  });
 import { kinds, steps } from "./model.mjs";
 import { render } from "preact";
 import { useState, useEffect } from "preact/hooks";
@@ -5,7 +29,7 @@ import { plans, forms, states, stages, live, renew, today } from "./model.mjs";
 const $ = (s) => document.querySelector(s);
 const data = (f) => Object.fromEntries(new FormData(f));
 async function send(url, p, token) {
-  const r = await fetch(url, {
+  const r = await (token ? shared.panelFetch : fetch)(url, {
     method: p ? "POST" : "GET",
     headers: {
       "Content-Type": "application/json",
@@ -138,8 +162,168 @@ function Cards({ p, db, busy, save }) {
     </details>
   );
 }
+function Work({ kind, db, busy, save, customer }) {
+  const [edit, set] = useState(null),
+    [filter, choose] = useState(customer || "");
+  const items = db.work.filter(
+    (x) => x.kind === kind && (!filter || x.profile === filter),
+  );
+  const clients = db.profiles.map((p) => (
+    <option value={p.slug} key={p.slug}>
+      {p.name} · {p.slug}
+    </option>
+  ));
+  return (
+    <section>
+      <h3>{kind === "web" ? "Web sitesi projeleri" : "Otomasyonlar"}</h3>
+      <div class="actions">
+        <select
+          aria-label="Müşteri filtresi"
+          value={filter}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">Tüm müşteriler</option>
+          {clients}
+        </select>
+        <button
+          class="btn"
+          disabled={!clients.length}
+          onClick={() =>
+            set({ profile: filter || db.profiles[0].slug, state: "planned" })
+          }
+        >
+          {kind === "web" ? "Yeni proje" : "Yeni otomasyon"}
+        </button>
+      </div>
+      {!clients.length && (
+        <p>Başlamak için Müşteriler bölümünden bir müşteri ekleyin.</p>
+      )}
+      {edit && (
+        <form
+          key={edit.id || "new"}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (
+              await save({
+                ...edit,
+                ...data(e.currentTarget),
+                kind,
+                action: "work",
+              })
+            ) {
+              choose("");
+              set(null);
+            }
+          }}
+        >
+          <label>
+            Müşteri
+            <select
+              disabled={!!edit.id}
+              name="profile"
+              defaultValue={edit.profile}
+            >
+              {clients}
+            </select>
+          </label>
+          <label>
+            {kind === "web" ? "Proje adı" : "Otomasyon adı"}
+            <input
+              required
+              name="title"
+              maxLength={100}
+              defaultValue={edit.title || ""}
+            />
+          </label>
+          <label>
+            Durum
+            <select name="state" defaultValue={edit.state}>
+              <Options list={progress[kind]} />
+            </select>
+          </label>
+          <label>
+            Hedef tarih
+            <input type="date" name="due" defaultValue={edit.due || ""} />
+          </label>
+          <label>
+            {kind === "auto"
+              ? "Tetikleyici, işlem ve takip notları"
+              : "Site adresi ve proje notları"}
+            <textarea
+              name="notes"
+              rows="4"
+              maxLength={600}
+              defaultValue={edit.notes || ""}
+            />
+          </label>
+          <button class="btn" disabled={busy}>
+            Kaydet
+          </button>
+          <button type="button" onClick={() => set(null)}>
+            Vazgeç
+          </button>
+        </form>
+      )}
+      {!items.length && clients.length > 0 && <p>Henüz kayıt yok.</p>}
+      {items.map((x) => (
+        <article key={x.id}>
+          <small>
+            {db.profiles.find((p) => p.slug === x.profile)?.name} ·{" "}
+            {progress[kind][x.state]}
+          </small>
+          <strong>{x.title}</strong>
+          <p>{x.notes}</p>
+          {x.due && (
+            <small>
+              {x.due < db.day && !["live", "closed"].includes(x.state)
+                ? "Gecikti · "
+                : ""}
+              {date(x.due)}
+            </small>
+          )}
+          <button
+            onClick={() => {
+              set(x);
+              window.scrollTo(0, 0);
+            }}
+          >
+            Düzenle
+          </button>
+        </article>
+      ))}
+    </section>
+  );
+}
 function Desk() {
-  const [token, setToken] = useState(sessionStorage.getItem("dv_mgr") || "");
+  const [section, go] = useState(location.hash.slice(1) || "overview"),
+    [customer, setCustomer] = useState(""),
+    [search, searchFor] = useState("");
+  const nav = (k) => {
+    location.hash = k;
+    go(k);
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    const change = () => go(location.hash.slice(1) || "overview");
+    const sync = () => {
+      const next = localStorage.getItem("dokunuver_access_token") || "";
+      if (next !== token) {
+        setDb(null);
+        setToken(next);
+        setDraft(empty());
+        go("overview");
+      }
+    };
+    window.addEventListener("hashchange", change);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("hashchange", change);
+      window.removeEventListener("storage", sync);
+    };
+  }, [token]);
+  const [token, setToken] = useState(
+    localStorage.getItem("dokunuver_access_token") || "",
+  );
   const [db, setDb] = useState(null),
     [msg, setMsg] = useState(""),
     [busy, setBusy] = useState(false);
@@ -149,6 +333,7 @@ function Desk() {
     [q, setQ] = useState("");
   const update = (p) => setDraft((v) => ({ ...v, ...p }));
   function logout() {
+    shared.clear();
     sessionStorage.removeItem("dv_mgr");
     setToken("");
     setDb(null);
@@ -187,7 +372,7 @@ function Desk() {
       if (!r.ok)
         throw new Error("Giriş yapılamadı. E-posta ve şifrenizi kontrol edin.");
       const j = await r.json();
-      sessionStorage.setItem("dv_mgr", j.access_token);
+      shared.store(j);
       setToken(j.access_token);
     } catch (err) {
       setMsg(err.message);
@@ -201,6 +386,7 @@ function Desk() {
     try {
       await send("/yonetim/veri", payload, token);
       if (payload.action === "profile") {
+        nav("customers");
         setDraft(empty());
         setEditing(false);
       }
@@ -241,7 +427,7 @@ function Desk() {
     setDraft(p);
     setEditing(edit);
     setMsg("");
-    document.getElementById("editor").scrollIntoView();
+    nav("editor");
   }
   const filtered = db.requests.filter(
     (x) =>
@@ -251,6 +437,19 @@ function Desk() {
         .toLocaleLowerCase("tr")
         .includes(q.toLocaleLowerCase("tr")),
   );
+  const tabs = {
+    overview: "Genel bakış",
+    customers: "Müşteriler",
+    ...(db.admin ? { web: "Web projeleri", auto: "Otomasyonlar" } : {}),
+    subs: "Abonelikler",
+    leads: "Başvurular",
+    cards: "NFC kartları",
+  };
+  const tab =
+    Object.hasOwn(tabs, section) ||
+    (db.admin && (section === "editor" || Object.hasOwn(legacy, section)))
+      ? section
+      : "overview";
   const inputs = [
     ["slug", "Profil adresi", 50],
     ["name", "İşletme adı", 80],
@@ -268,127 +467,248 @@ function Desk() {
         </button>
         <button onClick={logout}>Oturumu kapat</button>
       </div>
-      <p>
-        {db.requests.filter((x) => x.stage === "new").length} yeni talep ·{" "}
-        {db.profiles.filter((p) => live(p, db.day)).length} yayında ·{" "}
-        {
-          db.profiles.filter(
-            (p) =>
-              live(p, db.day) &&
-              p.until_date <= today(Date.now() + 7 * 86400000),
-          ).length
-        }{" "}
-        abonelik bir hafta içinde sona eriyor
-      </p>
-      <div class="actions">
-        <a href="#profiles">
-          İşletmeler ve kartlar ·{" "}
-          {
-            db.cards.filter(
-              (c) => !["delivered", "cancelled"].includes(c.status),
-            ).length
-          }{" "}
-          açık kart talebi
-        </a>
-        {db.admin && <a href="/panel">Kart kodları ve stok ↗</a>}
-      </div>
-      <h3>Başvurular</h3>
-      <small>Son 500 talep içinde {filtered.length} sonuç</small>
-      <select
-        value={filter}
-        aria-label="Durum filtresi"
-        onChange={(e) => setFilter(e.target.value)}
-      >
-        <option value="">Tüm durumlar</option>
-        <Options list={stages} />
-      </select>{" "}
-      <input
-        placeholder="İsim, telefon veya profil ara"
-        aria-label="Talepleri ara"
-        value={q}
-        onInput={(e) => setQ(e.target.value)}
-      />
-      {db.requests.length === 0 && <p>Henüz talep yok.</p>}
-      {filtered.map((x) => (
-        <article key={x.id}>
-          <strong>
-            {x.business} · {x.profile || plans[x.plan]}
-          </strong>
-          <small>
-            {forms[x.form_type]}{" "}
-            {x.preferred &&
-              (x.form_type === "appointment"
-                ? date(x.preferred) + " · " + x.preferred.slice(11, 16)
-                : x.preferred)}
-          </small>
-          <p>{x.note}</p>
-          <a href={"tel:+" + x.phone}>+{x.phone}</a>
-          <small>
-            {x.id.slice(0, 8)} · {date(x.created)} · Takip{" "}
-            {new Date(x.followup.replace(" ", "T") + "Z").toLocaleString(
-              "tr-TR",
-              {
-                timeZone: "Europe/Istanbul",
-                dateStyle: "short",
-                timeStyle: "short",
-              },
-            )}{" "}
-            {x.stage === "new" &&
-            Date.parse(x.followup.replace(" ", "T") + "Z") < Date.now()
-              ? " · Gecikti"
-              : ""}
-          </small>
-          <select
-            aria-label="Talep durumu"
-            disabled={busy}
-            value={x.stage}
-            onChange={(e) =>
-              save({ action: "stage", stage: e.target.value, id: x.id })
+      <div class="sections">
+        {Object.entries(tabs).map(([k, label]) => (
+          <button
+            aria-pressed={
+              tab === k || (k === "cards" && Object.hasOwn(legacy, tab))
             }
+            onClick={() => {
+              setCustomer("");
+              nav(k);
+            }}
           >
-            <Options list={stages} />
-          </select>
-          {db.admin && !x.profile && (
-            <button
-              onClick={() =>
-                select(
-                  {
-                    ...empty(),
-                    name: x.business,
-                    phone: x.phone,
-                    plan: x.plan,
-                  },
-                  false,
-                )
-              }
-            >
-              Profil taslağı oluştur
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "overview" && (
+        <>
+          <div class="metrics">
+            {[
+              ["customers", db.profiles.length],
+              ...(db.admin
+                ? ["web", "auto"].map((k) => [
+                    k,
+                    db.work.filter((x) => x.kind === k && x.state !== "closed")
+                      .length,
+                  ])
+                : []),
+              ["subs", db.profiles.filter((p) => live(p, db.day)).length],
+              ["leads", db.requests.filter((x) => x.stage === "new").length],
+            ].map(([k, n]) => (
+              <button
+                onClick={() => {
+                  setCustomer("");
+                  nav(k);
+                }}
+              >
+                <strong>{n}</strong>
+                {k === "subs"
+                  ? "Yayındaki profiller"
+                  : k === "leads"
+                    ? "Yeni başvurular"
+                    : tabs[k]}
+              </button>
+            ))}
+          </div>
+          <h3>Yaklaşan yenilemeler</h3>
+          {db.profiles
+            .filter(
+              (p) =>
+                live(p, db.day) &&
+                p.until_date <= today(Date.now() + 604800000),
+            )
+            .map((p) => (
+              <p>
+                {p.name} · {date(p.until_date)}
+              </p>
+            ))}
+          {!db.profiles.some(
+            (p) =>
+              live(p, db.day) && p.until_date <= today(Date.now() + 604800000),
+          ) && <p>Önümüzdeki 7 gün içinde yenileme yok.</p>}
+          {db.admin && (
+            <button class="btn" onClick={() => select(empty(), false)}>
+              Müşteri ekle
             </button>
           )}
-        </article>
-      ))}
-      <h3 id="profiles">İşletmeler ve abonelikler</h3>
-      {db.profiles.length === 0 && <p>Henüz kayıtlı işletme yok.</p>}
-      {db.profiles.map((p) => (
-        <article key={p.slug}>
-          <strong>
-            {p.name} · {plans[p.plan]}
-          </strong>
-          <p>
-            {states[p.state]} · {date(p.until_date)} ·{" "}
-            {live(p, db.day) ? (
-              <a href={"/isletme/" + p.slug}>Profili aç ↗</a>
-            ) : (
-              "Yayında değil"
-            )}
-          </p>
-          <Cards p={p} db={db} save={save} busy={busy} />
-          {db.admin && (
-            <button onClick={() => select(p, true)}>Düzenle / yenile</button>
+        </>
+      )}
+      {db.admin && ["web", "auto"].includes(tab) && (
+        <Work
+          key={tab}
+          kind={tab}
+          db={db}
+          save={save}
+          busy={busy}
+          customer={customer}
+        />
+      )}
+      {tab === "leads" && (
+        <>
+          <h3>Başvurular</h3>
+          <small>Son 500 talep içinde {filtered.length} sonuç</small>
+          <select
+            value={filter}
+            aria-label="Durum filtresi"
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="">Tüm durumlar</option>
+            <Options list={stages} />
+          </select>{" "}
+          <input
+            placeholder="İsim, telefon veya profil ara"
+            aria-label="Talepleri ara"
+            value={q}
+            onInput={(e) => setQ(e.target.value)}
+          />
+          {db.requests.length === 0 && <p>Henüz talep yok.</p>}
+          {filtered.map((x) => (
+            <article key={x.id}>
+              <strong>
+                {x.business} · {x.profile || plans[x.plan]}
+              </strong>
+              <small>
+                {forms[x.form_type]}{" "}
+                {x.preferred &&
+                  (x.form_type === "appointment"
+                    ? date(x.preferred) + " · " + x.preferred.slice(11, 16)
+                    : x.preferred)}
+              </small>
+              <p>{x.note}</p>
+              <a href={"tel:+" + x.phone}>+{x.phone}</a>
+              <small>
+                {x.id.slice(0, 8)} · {date(x.created)} · Takip{" "}
+                {new Date(x.followup.replace(" ", "T") + "Z").toLocaleString(
+                  "tr-TR",
+                  {
+                    timeZone: "Europe/Istanbul",
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  },
+                )}{" "}
+                {x.stage === "new" &&
+                Date.parse(x.followup.replace(" ", "T") + "Z") < Date.now()
+                  ? " · Gecikti"
+                  : ""}
+              </small>
+              <select
+                aria-label="Talep durumu"
+                disabled={busy}
+                value={x.stage}
+                onChange={(e) =>
+                  save({ action: "stage", stage: e.target.value, id: x.id })
+                }
+              >
+                <Options list={stages} />
+              </select>
+              {db.admin && !x.profile && (
+                <button
+                  onClick={() =>
+                    select(
+                      {
+                        ...empty(),
+                        name: x.business,
+                        phone: x.phone,
+                        plan: x.plan,
+                      },
+                      false,
+                    )
+                  }
+                >
+                  Profil taslağı oluştur
+                </button>
+              )}
+            </article>
+          ))}
+        </>
+      )}
+      {db.admin && (tab === "cards" || Object.hasOwn(legacy, tab)) && (
+        <>
+          <div class="actions">
+            {Object.entries(legacy).map(([k, [name]]) => (
+              <button onClick={() => nav(k)}>{name}</button>
+            ))}
+          </div>
+          {Object.hasOwn(legacy, tab) && (
+            <iframe
+              class="tools"
+              title={legacy[tab][0]}
+              src={legacy[tab][1]}
+              key={tab}
+            />
           )}
-        </article>
-      ))}
-      {db.admin && (
+        </>
+      )}
+      {["customers", "subs", "cards"].includes(tab) && (
+        <>
+          <h3>{tabs[tab]}</h3>
+          {db.admin && tab === "customers" && (
+            <button class="btn" onClick={() => select(empty(), false)}>
+              Müşteri ekle
+            </button>
+          )}
+          <input
+            aria-label="Müşteri ara"
+            placeholder="İsim, telefon veya adres ara"
+            value={search}
+            onInput={(e) => searchFor(e.target.value)}
+          />
+          {db.profiles.length === 0 && <p>Henüz kayıtlı işletme yok.</p>}
+          {db.profiles
+            .filter((p) =>
+              [p.name, p.phone, p.slug]
+                .join(" ")
+                .toLocaleLowerCase("tr")
+                .includes(search.toLocaleLowerCase("tr")),
+            )
+            .map((p) => (
+              <article key={p.slug}>
+                <strong>
+                  {p.name} · {plans[p.plan]}
+                </strong>
+                <p>
+                  {states[p.state]} · {date(p.until_date)} ·{" "}
+                  {live(p, db.day) ? (
+                    <a href={"/isletme/" + p.slug}>Profili aç ↗</a>
+                  ) : (
+                    "Yayında değil"
+                  )}
+                </p>
+                {tab === "cards" && (
+                  <Cards p={p} db={db} save={save} busy={busy} />
+                )}
+                {tab === "customers" && db.admin && (
+                  <div class="actions">
+                    <a href={"tel:+" + p.phone}>+{p.phone}</a>
+                    {["web", "auto"].map((k) => (
+                      <button
+                        onClick={() => {
+                          setCustomer(p.slug);
+                          nav(k);
+                        }}
+                      >
+                        {tabs[k]} ·{" "}
+                        {
+                          db.work.filter(
+                            (w) => w.profile === p.slug && w.kind === k,
+                          ).length
+                        }
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {db.admin && (
+                  <button onClick={() => select(p, true)}>
+                    Düzenle / yenile
+                  </button>
+                )}
+              </article>
+            ))}
+        </>
+      )}
+      {db.admin && tab === "editor" && (
         <form
           id="editor"
           onSubmit={(e) => {
@@ -396,7 +716,7 @@ function Desk() {
             save({ ...draft, action: "profile", edit: editing });
           }}
         >
-          <h3>{editing ? "Aboneliği düzenle" : "Yeni profil"}</h3>
+          <h3>{editing ? "Müşteri ve abonelik bilgileri" : "Yeni müşteri"}</h3>
           {inputs.map(([key, label, max]) => (
             <label key={key}>
               {label}
@@ -498,15 +818,17 @@ function Desk() {
       <div role="status" class="notice">
         {msg}
       </div>
-      <details>
-        <summary>Son 100 abonelik değişikliği</summary>
-        {db.changes.map((x) => (
-          <p key={x.id}>
-            {date(x.changed)} · {x.slug} · {plans[x.plan]} · {states[x.state]} ·{" "}
-            {date(x.until_date)}
-          </p>
-        ))}
-      </details>
+      {tab === "subs" && (
+        <details>
+          <summary>Son 100 abonelik değişikliği</summary>
+          {db.changes.map((x) => (
+            <p key={x.id}>
+              {date(x.changed)} · {x.slug} · {plans[x.plan]} · {states[x.state]}{" "}
+              · {date(x.until_date)}
+            </p>
+          ))}
+        </details>
+      )}
     </div>
   );
 }

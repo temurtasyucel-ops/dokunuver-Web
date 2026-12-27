@@ -404,7 +404,7 @@ textarea {
   bottom: 16px;
 }
 #desk {
-  max-width: 840px;
+  max-width: 1180px;
 }
 #desk h3,
 #desk article,
@@ -597,4 +597,44 @@ select[aria-label="Durum filtresi"] {
 }
 #desk details select {
   max-width: 100%;
+}
+
+.sections,
+.metrics {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+.sections button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.metrics button {
+  flex: 1 1 146px;
+  text-align: left;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 18px;
+  border-radius: 16px;
+}
+.metrics strong {
+  display: block;
+  font-size: 32px;
+  color: var(--red);
+}
+.metrics button:hover,
+.sections button:hover {
+  box-shadow: 0 0 0 2px var(--red);
+}
+.tools {
+  width: 100%;
+  height: 80vh;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin-top: 18px;
+}
+#desk article p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

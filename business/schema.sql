@@ -32,3 +32,9 @@ CREATE TABLE IF NOT EXISTS card_jobs (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_gift ON card_jobs(profile) WHERE kind='gift' AND status!='cancelled';
 CREATE INDEX IF NOT EXISTS jobs_profile ON card_jobs(profile,created);
+
+CREATE TABLE IF NOT EXISTS work_items (
+ id TEXT PRIMARY KEY,profile TEXT NOT NULL REFERENCES profiles(slug),kind TEXT NOT NULL CHECK(kind IN ('web','auto')),
+ title TEXT NOT NULL, state TEXT NOT NULL, due TEXT NOT NULL, notes TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS work_by_customer ON work_items(profile,kind);

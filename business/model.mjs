@@ -126,3 +126,31 @@ export const steps = {
   delivered: "Teslim edildi",
   cancelled: "İptal",
 };
+
+export const progress = {
+  web: {
+    planned: "Planlandı",
+    design: "Tasarım",
+    build: "Geliştirme",
+    review: "Müşteri onayı",
+    live: "Yayında",
+    paused: "Beklemede",
+    closed: "Arşiv",
+  },
+  auto: {
+    planned: "Planlandı",
+    build: "Kurulum",
+    test: "Test",
+    live: "Aktif",
+    paused: "Durduruldu",
+    closed: "Arşiv",
+  },
+};
+export const legacy = {
+  codes: ["Kart kodları", "/panel"],
+  links: ["Akıllı bağlantılar", "/panel/smart-links"],
+  stock: ["Stok", "/panel/stok"],
+  orders: ["Geçmiş siparişler", "/panel/siparisler"],
+  history: ["İşlem geçmişi", "/panel/islem-gecmisi"],
+  password: ["Şifre", "/panel/sifre"],
+};

@@ -125,6 +125,30 @@ test("Worker işletme akışı ve farklı hesapların erişim sınırları", asy
   assert.equal((await manage(owner, finish)).status, 403);
   assert.equal((await manage(admin, finish)).status, 200);
   assert.equal((await manage(admin, finish)).status, 409);
+  assert.equal(
+    (await call("/panel")).headers.get("location"),
+    origin + "/yonetim",
+  );
+  for (const kind of ["web", "auto"]) {
+    const task = {
+      action: "work",
+      kind,
+      profile: "bir",
+      state: "planned",
+      title: "Yeni kayıt",
+      notes: "Özel",
+      due: "2027-01-01",
+    };
+    assert.equal((await manage(owner, task)).status, 403);
+    assert.equal((await manage(admin, task)).status, 200);
+    assert.deepEqual((await (await manage(owner)).json()).work, []);
+    const item = (await (await manage(admin)).json()).work.find(
+      (x) => x.kind === kind,
+    );
+    const edit = { ...item, action: "work", state: "live" };
+    assert.equal((await manage(admin, edit)).status, 200);
+    assert.equal((await manage(admin, edit)).status, 409);
+  }
   const summary = await (await manage(admin)).json();
   assert.equal(summary.requests.length, 3);
   const first = await (await manage(owner)).json();
