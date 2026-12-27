@@ -21,9 +21,13 @@ const runtime = new Miniflare({
 try {
   for (const route of ["/nfc","/urunler/iban","/i/demo","/panel/login","/images/google-yorum-nfc.png"]) {
     const response = await runtime.dispatchFetch("https://example.com"+route);
-    assert.equal(response.status,200,route);
-    if (route === "/nfc") assert.match(await response.text(),/İŞLETME PAKETLERİ/);
-    else assert.ok((await response.arrayBuffer()).byteLength > 0);
+    if (route === "/nfc" || route.startsWith("/urunler/")) {
+      assert.ok([307,308].includes(response.status), route);
+      assert.equal(new URL(response.headers.get("location"), "https://example.com").pathname, "/nfc");
+    } else {
+      assert.equal(response.status,200,route);
+      assert.ok((await response.arrayBuffer()).byteLength > 0);
+    }
     console.log(route, response.status);
   }
 } finally {

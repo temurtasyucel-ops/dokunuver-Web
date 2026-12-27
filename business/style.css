@@ -201,7 +201,10 @@ p {
   width: 75%;
   aspect-ratio: 1;
   transform: rotate(26deg);
-  background: repeating-conic-gradient(#fff3d9aa 0deg 13deg, transparent 13deg 30deg);
+  background: repeating-conic-gradient(
+    #fff3d9aa 0deg 13deg,
+    transparent 13deg 30deg
+  );
   border-radius: 50%;
 }
 .window {
@@ -569,4 +572,29 @@ input[type="datetime-local"] {
 }
 select[aria-label="Durum filtresi"] {
   margin-bottom: 10px;
+}
+
+.gift {
+  padding: 24px 32px;
+  background: #ffedf5;
+  border-radius: 18px;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.job {
+  padding: 16px 0;
+  border-top: 1px solid #dfc2ce;
+}
+#desk .notice:not(:empty) {
+  position: fixed;
+  bottom: 16px;
+  right: 5%;
+  box-shadow: 0 4px 20px #42122822;
+  max-width: 90%;
+  border-radius: 14px;
+}
+#desk details select {
+  max-width: 100%;
 }

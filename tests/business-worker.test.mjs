@@ -58,9 +58,12 @@ test("Worker işletme akışı ve farklı hesapların erişim sınırları", asy
   };
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const token = options.headers.authorization.slice(7);
-    if (![admin, owner, other].includes(token)) return Response.json({}, { status: 401 });
+    if (![admin, owner, other].includes(token))
+      return Response.json({}, { status: 401 });
     return Response.json(
-      url.endsWith("/user") ? { id: token, email_confirmed_at: "2026" } : token === admin,
+      url.endsWith("/user")
+        ? { id: token, email_confirmed_at: "2026" }
+        : token === admin,
     );
   });
   const call = (path, token, p) =>
@@ -92,13 +95,36 @@ test("Worker işletme akışı ve farklı hesapların erişim sınırları", asy
     ["bir", owner],
     ["iki", other],
   ]) {
-    assert.equal((await manage(admin, { ...data, slug, owner_id: id })).status, 200);
+    assert.equal(
+      (await manage(admin, { ...data, slug, owner_id: id })).status,
+      200,
+    );
     assert.equal((await manage(admin, { ...data, slug })).status, 409);
     assert.equal((await call("/isletme/" + slug)).status, 200);
-    assert.equal((await call("/basvuru", null, { ...lead, profile: slug })).status, 201);
-    assert.equal((await call("/basvuru", null, { ...lead, profile: slug })).status, 409);
+    assert.equal(
+      (await call("/basvuru", null, { ...lead, profile: slug })).status,
+      201,
+    );
+    assert.equal(
+      (await call("/basvuru", null, { ...lead, profile: slug })).status,
+      409,
+    );
   }
   assert.equal((await call("/basvuru", null, lead)).status, 201);
+  assert.equal((await call("/urunler/iban")).status, 301);
+  assert.match(await (await call("/nfc")).text(), /hediye/);
+  const gift = { action: "card", profile: "bir", kind: "gift", brief: "" };
+  assert.equal((await manage(owner, gift)).status, 403);
+  assert.equal((await manage(admin, gift)).status, 200);
+  assert.equal((await manage(admin, gift)).status, 409);
+  assert.equal((await manage(other, { ...gift, kind: "extra" })).status, 403);
+  assert.equal((await manage(owner, { ...gift, kind: "custom" })).status, 200);
+  assert.equal((await (await manage(other)).json()).cards.length, 0);
+  const id = (await (await manage(owner)).json()).cards[0].id;
+  const finish = { action: "cardStatus", id, status: "delivered" };
+  assert.equal((await manage(owner, finish)).status, 403);
+  assert.equal((await manage(admin, finish)).status, 200);
+  assert.equal((await manage(admin, finish)).status, 409);
   const summary = await (await manage(admin)).json();
   assert.equal(summary.requests.length, 3);
   const first = await (await manage(owner)).json();
@@ -110,12 +136,26 @@ test("Worker işletme akışı ve farklı hesapların erişim sınırları", asy
   const change = { action: "stage", stage: "won", id: first.requests[0].id };
   assert.equal((await manage(other, change)).status, 404);
   assert.equal((await manage(owner, change)).status, 200);
-  assert.equal((await manage(owner, { ...data, slug: "bir", edit: true })).status, 403);
   assert.equal(
-    (await manage(admin, { ...data, slug: "bir", owner_id: owner, state: "paused", edit: true })).status,
+    (await manage(owner, { ...data, slug: "bir", edit: true })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await manage(admin, {
+        ...data,
+        slug: "bir",
+        owner_id: owner,
+        state: "paused",
+        edit: true,
+      })
+    ).status,
     200,
   );
   assert.equal((await manage(owner)).status, 403);
   assert.equal((await call("/isletme/bir")).status, 404);
-  assert.equal((await call("/basvuru", null, { ...lead, profile: "bir" })).status, 404);
+  assert.equal(
+    (await call("/basvuru", null, { ...lead, profile: "bir" })).status,
+    404,
+  );
 });

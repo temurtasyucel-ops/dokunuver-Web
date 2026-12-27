@@ -1,3 +1,5 @@
+import { cardInfo } from "./views.mjs";
+import { kinds, steps } from "./model.mjs";
 import { live, profile, requestData, stages, today } from "./model.mjs";
 import { page, home, publicProfile, admin, paths, service } from "./views.mjs";
 import css from "./style.css";
@@ -12,7 +14,10 @@ const headers = {
 const json = (data, status = 200) => Response.json(data, { status, headers });
 const error = (message, status = 400) => json({ error: message }, status);
 const response = (s, type, status = 200) =>
-  new Response(s, { status, headers: { ...headers, "content-type": type + "; charset=utf-8" } });
+  new Response(s, {
+    status,
+    headers: { ...headers, "content-type": type + "; charset=utf-8" },
+  });
 const html = (s, status) => response(s, "text/html", status);
 const sb = "https://lyqyrmncrnlniqzdjxcx.supabase.co";
 async function identity(req, env) {
@@ -36,7 +41,9 @@ async function limit(req, db) {
   const t = Math.floor(Date.now() / 900000);
   const hash = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(t + ":" + (req.headers.get("CF-Connecting-IP") || "local")),
+    new TextEncoder().encode(
+      t + ":" + (req.headers.get("CF-Connecting-IP") || "local"),
+    ),
   );
   const key = Array.from(new Uint8Array(hash)).join("-");
   const { amount } = await db
@@ -45,11 +52,13 @@ async function limit(req, db) {
     )
     .bind(key, t + 1)
     .first();
-  if (amount === 1) await db.prepare("DELETE FROM limits WHERE expires<=?").bind(t).run();
+  if (amount === 1)
+    await db.prepare("DELETE FROM limits WHERE expires<=?").bind(t).run();
   return amount <= 8;
 }
 async function body(req) {
-  if (!req.body || Number(req.headers.get("content-length")) > 4500) throw new RangeError();
+  if (!req.body || Number(req.headers.get("content-length")) > 4500)
+    throw new RangeError();
   const bytes = new Uint8Array(4500);
   let offset = 0;
   for await (const chunk of req.body) {
@@ -58,7 +67,8 @@ async function body(req) {
     offset += chunk.byteLength;
   }
   const data = JSON.parse(new TextDecoder().decode(bytes.subarray(0, offset)));
-  if (!data || typeof data !== "object" || Array.isArray(data)) throw new RangeError();
+  if (!data || typeof data !== "object" || Array.isArray(data))
+    throw new RangeError();
   return data;
 }
 async function handle(req, env) {
@@ -66,6 +76,9 @@ async function handle(req, env) {
     path = url.pathname,
     db = env.DB;
   const get = req.method === "GET" || req.method === "HEAD";
+  if (get && path === "/nfc") return html(cardInfo());
+  if (get && /^\/urunler(?:\/|$)/i.test(path))
+    return Response.redirect(url.origin + "/nfc", 301);
   const key = Object.keys(paths).find((k) => paths[k] === path);
   if (get && key) return html(service(key));
   if (get && path === "/robots.txt")
@@ -74,25 +87,34 @@ async function handle(req, env) {
       "text/plain",
     );
   if (get && path === "/sitemap.xml") {
-    const upstream = await env.NFC.fetch(new Request(url.href));
-    if (!upstream.ok) return upstream;
-    const entries = Object.values(paths)
-      .map((route) => "<url><loc>https://dokunuver.com.tr" + route + "</loc></url>")
+    const entries = ["/", "/nfc", "/kvkk", "/gizlilik", ...Object.values(paths)]
+      .map((x) => "<url><loc>https://dokunuver.com.tr" + x + "</loc></url>")
       .join("");
     return response(
-      (await upstream.text()).replace("</urlset>", entries + "</urlset>"),
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+        entries +
+        "</urlset>",
       "application/xml",
     );
   }
   if (
-    !["/", "/isletme.js", "/isletme.css", "/yonetim", "/yonetim/veri", "/basvuru"].includes(path) &&
+    ![
+      "/",
+      "/isletme.js",
+      "/isletme.css",
+      "/yonetim",
+      "/yonetim/veri",
+      "/basvuru",
+    ].includes(path) &&
     !path.startsWith("/isletme/")
   ) {
-    if (path === "/iletisim") return Response.redirect(url.origin + "/#basla", 302);
+    if (path === "/iletisim")
+      return Response.redirect(url.origin + "/#basla", 302);
     if (path === "/nfc/") return Response.redirect(url.origin + "/nfc", 301);
     return env.NFC.fetch(req);
   }
-  const find = (slug) => db.prepare("SELECT * FROM profiles WHERE slug=?").bind(slug).first();
+  const find = (slug) =>
+    db.prepare("SELECT * FROM profiles WHERE slug=?").bind(slug).first();
 
   if (
     !get &&
@@ -125,14 +147,21 @@ async function handle(req, env) {
     const p = await find(path.slice(9));
     return live(p)
       ? html(publicProfile(p))
-      : html(page("Profil bulunamadı", "<h1>Bu profil şu anda yayında değil.</h1>"), 404);
+      : html(
+          page(
+            "Profil bulunamadı",
+            "<h1>Bu profil şu anda yayında değil.</h1>",
+          ),
+          404,
+        );
   }
   if (!get && path === "/basvuru") {
     if (!(await limit(req, db)))
       return error("Çok sayıda istek aldık. Biraz sonra tekrar deneyin.", 429);
     const p = await body(req);
     const owner = p.profile ? await find(fieldSlug(p.profile)) : null;
-    if (p.profile && (!live(owner) || owner.plan === "web")) return error("Başvuru alınamıyor.", 404);
+    if (p.profile && (!live(owner) || owner.plan === "web"))
+      return error("Başvuru alınamıyor.", 404);
     const values = requestData(p, owner),
       id = crypto.randomUUID();
     const saved = await db
@@ -150,7 +179,8 @@ async function handle(req, env) {
         values[6],
       )
       .run();
-    if (!saved.meta.changes) return error("Aynı talep kısa süre önce kaydedildi.", 409);
+    if (!saved.meta.changes)
+      return error("Aynı talep kısa süre önce kaydedildi.", 409);
     return json({ id: id.slice(0, 8) }, 201);
   }
   if (path === "/yonetim/veri") {
@@ -173,6 +203,7 @@ async function handle(req, env) {
           ["profiles", "slug", "until_date"],
           ["requests", "profile", "created DESC LIMIT 500"],
           ["changes", "slug", "id DESC LIMIT 100"],
+          ["card_jobs", "profile", "created DESC"],
         ].map(([table, key, order]) => {
           const stmt = db.prepare(
             "SELECT * FROM " +
@@ -189,10 +220,51 @@ async function handle(req, env) {
         profiles: rows[0].results,
         requests: rows[1].results,
         changes: rows[2].results,
+        cards: rows[3].results,
         day: today(),
       });
     }
     const p = await body(req);
+    if (p.action === "card") {
+      const slug = fieldSlug(p.profile);
+      if (
+        !Object.hasOwn(kinds, p.kind) ||
+        typeof p.brief !== "string" ||
+        p.brief.length > 400
+      )
+        return error("Talep bilgilerini kontrol edin.");
+      if (
+        !who.admin &&
+        (p.kind === "gift" ||
+          !(await db
+            .prepare(own + " AND slug=?")
+            .bind(...scope, slug)
+            .first()))
+      )
+        return error("Yetkiniz yok.", 403);
+      if (!(await find(slug))) return error("Profil bulunamadı.", 404);
+      const saved = await db
+        .prepare(
+          "INSERT OR IGNORE INTO card_jobs(id,profile,kind,brief) VALUES(?,?,?,?)",
+        )
+        .bind(crypto.randomUUID(), slug, p.kind, p.brief.trim())
+        .run();
+      return saved.meta.changes
+        ? json({ ok: true })
+        : error("Bu işletmeye daha önce hediye kart tanımlandı.", 409);
+    }
+    if (p.action === "cardStatus" && Object.hasOwn(steps, p.status)) {
+      if (!who.admin) return error("Yetkiniz yok.", 403);
+      const r = await db
+        .prepare(
+          "UPDATE card_jobs SET status=?,updated=CURRENT_TIMESTAMP WHERE id=? AND status NOT IN ('delivered','cancelled')",
+        )
+        .bind(p.status, fieldSlug(p.id))
+        .run();
+      return r.meta.changes
+        ? json({ ok: true })
+        : error("Kayıt kapalı veya bulunamadı.", 409);
+    }
     if (p.action === "stage" && Object.hasOwn(stages, p.stage)) {
       const r = await db
         .prepare(
@@ -201,14 +273,25 @@ async function handle(req, env) {
         )
         .bind(p.stage, fieldSlug(p.id), ...(who.admin ? [] : scope))
         .run();
-      return r.meta.changes ? json({ ok: true }) : error("Kayıt bulunamadı.", 404);
+      return r.meta.changes
+        ? json({ ok: true })
+        : error("Kayıt bulunamadı.", 404);
     }
     if (p.action === "profile") {
       if (!who.admin)
-        return error("Profil ve abonelik ayarlarını yalnızca yönetici değiştirebilir.", 403);
-      if (p.owner_id && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(p.owner_id))
+        return error(
+          "Profil ve abonelik ayarlarını yalnızca yönetici değiştirebilir.",
+          403,
+        );
+      if (
+        p.owner_id &&
+        !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(p.owner_id)
+      )
         return error("Geçerli bir kullanıcı kimliği girin.");
-      const record = { ...profile(p), owner_id: p.owner_id?.toLowerCase() || null },
+      const record = {
+          ...profile(p),
+          owner_id: p.owner_id?.toLowerCase() || null,
+        },
         cols = Object.keys(record);
       const sql =
         "INSERT INTO profiles(" +
@@ -242,7 +325,8 @@ async function handle(req, env) {
   return error("Bulunamadı.", 404);
 }
 function fieldSlug(s) {
-  if (typeof s !== "string" || !/^[-a-z0-9]{3,50}$/.test(s)) throw new RangeError();
+  if (typeof s !== "string" || !/^[-a-z0-9]{3,50}$/.test(s))
+    throw new RangeError();
   return s;
 }
 export default {
@@ -254,7 +338,10 @@ export default {
         return Response.redirect(url.href, 308);
       }
       const result = await handle(req, env);
-      if (url.hostname.endsWith(".workers.dev") || url.pathname === "/isletme/demo") {
+      if (
+        url.hostname.endsWith(".workers.dev") ||
+        url.pathname === "/isletme/demo"
+      ) {
         const copy = new Response(result.body, result);
         copy.headers.set("X-Robots-Tag", "noindex");
         return copy;

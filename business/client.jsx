@@ -1,3 +1,4 @@
+import { kinds, steps } from "./model.mjs";
 import { render } from "preact";
 import { useState, useEffect } from "preact/hooks";
 import { plans, forms, states, stages, live, renew, today } from "./model.mjs";
@@ -28,7 +29,8 @@ document.querySelectorAll("#times button").forEach(
       document
         .querySelectorAll("#times button")
         .forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
-      $("#slot").textContent = "Cumartesi · " + b.textContent + " · Takip listesinde";
+      $("#slot").textContent =
+        "Cumartesi · " + b.textContent + " · Takip listesinde";
     }),
 );
 const lead = $("#lead");
@@ -68,7 +70,74 @@ function Options({ list }) {
   ));
 }
 const date = (d) => d?.slice(0, 10).split("-").reverse().join(".");
-const empty = () => ({ state: "draft", plan: "web", until_date: renew(today(), 1) });
+const empty = () => ({
+  state: "draft",
+  plan: "web",
+  until_date: renew(today(), 1),
+});
+function Cards({ p, db, busy, save }) {
+  const cards = db.cards.filter((c) => c.profile === p.slug);
+  const gift = cards.some((c) => c.kind === "gift" && c.status !== "cancelled");
+  return (
+    <details>
+      <summary>NFC kartları · {cards.length}</summary>
+      {cards.map((c) => (
+        <div class="job" key={c.id}>
+          <strong>
+            {kinds[c.kind]} · {date(c.created)}
+          </strong>
+          <p>{c.brief}</p>
+          {db.admin && !["delivered", "cancelled"].includes(c.status) ? (
+            <select
+              aria-label={kinds[c.kind] + " durumu"}
+              disabled={busy}
+              value={c.status}
+              onChange={(e) =>
+                save({ action: "cardStatus", id: c.id, status: e.target.value })
+              }
+            >
+              <Options list={steps} />
+            </select>
+          ) : (
+            <span>{steps[c.status]}</span>
+          )}
+        </div>
+      ))}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = e.currentTarget;
+          if (await save({ ...data(f), action: "card", profile: p.slug }))
+            f.reset();
+        }}
+      >
+        <label>
+          Kart talebi
+          <select name="kind" required>
+            <option value="">Seçin</option>
+            {db.admin && !gift && (
+              <option value="gift">Hediye kart tanımla</option>
+            )}
+            <option value="extra">Ek kart</option>
+            <option value="custom">Özel tasarım</option>
+          </select>
+        </label>
+        <label>
+          Tasarım, adet ve hedef sayfa
+          <textarea
+            name="brief"
+            maxLength="400"
+            placeholder="Örn. İkinci kasa için logolu kart, randevu sayfasını açsın."
+          />
+        </label>
+        <small>Talep oluşturmak ödeme veya üretim onayı vermez.</small>
+        <button disabled={busy} class="btn">
+          Talep oluştur
+        </button>
+      </form>
+    </details>
+  );
+}
 function Desk() {
   const [token, setToken] = useState(sessionStorage.getItem("dv_mgr") || "");
   const [db, setDb] = useState(null),
@@ -108,11 +177,15 @@ function Desk() {
         "https://lyqyrmncrnlniqzdjxcx.supabase.co/auth/v1/token?grant_type=password",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json", apikey: $('meta[name="public-key"]').content },
+          headers: {
+            "Content-Type": "application/json",
+            apikey: $('meta[name="public-key"]').content,
+          },
           body: JSON.stringify(data(e.currentTarget)),
         },
       );
-      if (!r.ok) throw new Error("Giriş yapılamadı. E-posta ve şifrenizi kontrol edin.");
+      if (!r.ok)
+        throw new Error("Giriş yapılamadı. E-posta ve şifrenizi kontrol edin.");
       const j = await r.json();
       sessionStorage.setItem("dv_mgr", j.access_token);
       setToken(j.access_token);
@@ -133,6 +206,7 @@ function Desk() {
       }
       setMsg("Kaydedildi.");
       await refresh(token);
+      return true;
     } catch (err) {
       setMsg(err.message);
     } finally {
@@ -149,7 +223,12 @@ function Desk() {
         </label>
         <label>
           Şifre
-          <input name="password" type="password" autoComplete="current-password" required />
+          <input
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
         </label>
         <button class="btn" disabled={busy}>
           Giriş yap
@@ -193,14 +272,33 @@ function Desk() {
         {db.requests.filter((x) => x.stage === "new").length} yeni talep ·{" "}
         {db.profiles.filter((p) => live(p, db.day)).length} yayında ·{" "}
         {
-          db.profiles.filter((p) => live(p, db.day) && p.until_date <= today(Date.now() + 7 * 86400000))
-            .length
+          db.profiles.filter(
+            (p) =>
+              live(p, db.day) &&
+              p.until_date <= today(Date.now() + 7 * 86400000),
+          ).length
         }{" "}
         abonelik bir hafta içinde sona eriyor
       </p>
+      <div class="actions">
+        <a href="#profiles">
+          İşletmeler ve kartlar ·{" "}
+          {
+            db.cards.filter(
+              (c) => !["delivered", "cancelled"].includes(c.status),
+            ).length
+          }{" "}
+          açık kart talebi
+        </a>
+        {db.admin && <a href="/panel">Kart kodları ve stok ↗</a>}
+      </div>
       <h3>Başvurular</h3>
       <small>Son 500 talep içinde {filtered.length} sonuç</small>
-      <select value={filter} aria-label="Durum filtresi" onChange={(e) => setFilter(e.target.value)}>
+      <select
+        value={filter}
+        aria-label="Durum filtresi"
+        onChange={(e) => setFilter(e.target.value)}
+      >
         <option value="">Tüm durumlar</option>
         <Options list={stages} />
       </select>{" "}
@@ -227,12 +325,16 @@ function Desk() {
           <a href={"tel:+" + x.phone}>+{x.phone}</a>
           <small>
             {x.id.slice(0, 8)} · {date(x.created)} · Takip{" "}
-            {new Date(x.followup.replace(" ", "T") + "Z").toLocaleString("tr-TR", {
-              timeZone: "Europe/Istanbul",
-              dateStyle: "short",
-              timeStyle: "short",
-            })}{" "}
-            {x.stage === "new" && Date.parse(x.followup.replace(" ", "T") + "Z") < Date.now()
+            {new Date(x.followup.replace(" ", "T") + "Z").toLocaleString(
+              "tr-TR",
+              {
+                timeZone: "Europe/Istanbul",
+                dateStyle: "short",
+                timeStyle: "short",
+              },
+            )}{" "}
+            {x.stage === "new" &&
+            Date.parse(x.followup.replace(" ", "T") + "Z") < Date.now()
               ? " · Gecikti"
               : ""}
           </small>
@@ -240,14 +342,24 @@ function Desk() {
             aria-label="Talep durumu"
             disabled={busy}
             value={x.stage}
-            onChange={(e) => save({ action: "stage", stage: e.target.value, id: x.id })}
+            onChange={(e) =>
+              save({ action: "stage", stage: e.target.value, id: x.id })
+            }
           >
             <Options list={stages} />
           </select>
           {db.admin && !x.profile && (
             <button
               onClick={() =>
-                select({ ...empty(), name: x.business, phone: x.phone, plan: x.plan }, false)
+                select(
+                  {
+                    ...empty(),
+                    name: x.business,
+                    phone: x.phone,
+                    plan: x.plan,
+                  },
+                  false,
+                )
               }
             >
               Profil taslağı oluştur
@@ -255,7 +367,7 @@ function Desk() {
           )}
         </article>
       ))}
-      <h3>İşletmeler ve abonelikler</h3>
+      <h3 id="profiles">İşletmeler ve abonelikler</h3>
       {db.profiles.length === 0 && <p>Henüz kayıtlı işletme yok.</p>}
       {db.profiles.map((p) => (
         <article key={p.slug}>
@@ -264,9 +376,16 @@ function Desk() {
           </strong>
           <p>
             {states[p.state]} · {date(p.until_date)} ·{" "}
-            {live(p, db.day) ? <a href={"/isletme/" + p.slug}>Profili aç ↗</a> : "Yayında değil"}
+            {live(p, db.day) ? (
+              <a href={"/isletme/" + p.slug}>Profili aç ↗</a>
+            ) : (
+              "Yayında değil"
+            )}
           </p>
-          {db.admin && <button onClick={() => select(p, true)}>Düzenle / yenile</button>}
+          <Cards p={p} db={db} save={save} busy={busy} />
+          {db.admin && (
+            <button onClick={() => select(p, true)}>Düzenle / yenile</button>
+          )}
         </article>
       ))}
       {db.admin && (
@@ -293,7 +412,8 @@ function Desk() {
             </label>
           ))}
           <small>
-            /isletme/{draft.slug || "isletme-adi"} · Küçük Latin harfleri, rakam ve tire kullanın.
+            /isletme/{draft.slug || "isletme-adi"} · Küçük Latin harfleri, rakam
+            ve tire kullanın.
           </small>
           <label>
             İşletme yetkilisinin Supabase kullanıcı kimliği (isteğe bağlı)
@@ -304,12 +424,16 @@ function Desk() {
             />
           </label>
           <small>
-            Yalnızca doğruladığınız hesap kimliğini girin. Bu kullanıcı aktif profilin başvurularını
-            görebilir ve durumlarını güncelleyebilir. Boş bırakırsanız erişim yöneticide kalır.
+            Yalnızca doğruladığınız hesap kimliğini girin. Bu kullanıcı aktif
+            profilin başvurularını görebilir ve durumlarını güncelleyebilir. Boş
+            bırakırsanız erişim yöneticide kalır.
           </small>
           <label>
             Plan
-            <select value={draft.plan} onChange={(e) => update({ plan: e.target.value })}>
+            <select
+              value={draft.plan}
+              onChange={(e) => update({ plan: e.target.value })}
+            >
               <Options list={plans} />
             </select>
           </label>
@@ -326,7 +450,10 @@ function Desk() {
           )}
           <label>
             Durum
-            <select value={draft.state} onChange={(e) => update({ state: e.target.value })}>
+            <select
+              value={draft.state}
+              onChange={(e) => update({ state: e.target.value })}
+            >
               <Options list={states} />
             </select>
           </label>
@@ -344,7 +471,12 @@ function Desk() {
               <button
                 type="button"
                 onClick={() =>
-                  update({ until_date: renew(draft.until_date > db.day ? draft.until_date : db.day, n) })
+                  update({
+                    until_date: renew(
+                      draft.until_date > db.day ? draft.until_date : db.day,
+                      n,
+                    ),
+                  })
                 }
               >
                 +{n} ay
@@ -352,7 +484,8 @@ function Desk() {
             ))}
           </div>
           <small>
-            Deneme ve aktif profiller bitiş gününün sonuna kadar herkese açıktır. Yenileme ücret çekmez.
+            Deneme ve aktif profiller bitiş gününün sonuna kadar herkese
+            açıktır. Yenileme ücret çekmez.
           </small>
           <button class="btn" disabled={busy}>
             Kaydet
@@ -362,12 +495,15 @@ function Desk() {
           </button>
         </form>
       )}
-      <div role="status">{msg}</div>
+      <div role="status" class="notice">
+        {msg}
+      </div>
       <details>
         <summary>Son 100 abonelik değişikliği</summary>
         {db.changes.map((x) => (
           <p key={x.id}>
-            {date(x.changed)} · {x.slug} · {plans[x.plan]} · {states[x.state]} · {date(x.until_date)}
+            {date(x.changed)} · {x.slug} · {plans[x.plan]} · {states[x.state]} ·{" "}
+            {date(x.until_date)}
           </p>
         ))}
       </details>

@@ -1,4 +1,8 @@
-export const plans = { web: "Web sitesi", records: "Kayıt sistemi", auto: "Otomasyon" };
+export const plans = {
+  web: "Web sitesi",
+  records: "Kayıt sistemi",
+  auto: "Otomasyon",
+};
 export const forms = {
   appointment: "Randevu talebi",
   course: "Kurs ön kaydı",
@@ -11,8 +15,14 @@ export const states = {
   paused: "Durduruldu",
   cancelled: "İptal",
 };
-export const stages = { new: "Yeni", contact: "Görüşülüyor", won: "Tamamlandı", closed: "Kapandı" };
-export const today = (now = Date.now()) => new Date(now + 10800000).toISOString().slice(0, 10);
+export const stages = {
+  new: "Yeni",
+  contact: "Görüşülüyor",
+  won: "Tamamlandı",
+  closed: "Kapandı",
+};
+export const today = (now = Date.now()) =>
+  new Date(now + 10800000).toISOString().slice(0, 10);
 export const live = (p, day = today()) =>
   !!p && ["active", "trial"].includes(p.state) && p.until_date >= day;
 export function phone(value) {
@@ -23,7 +33,8 @@ export function phone(value) {
 }
 export function field(value, max, min = 1) {
   const v = typeof value === "string" ? value.trim() : "";
-  if (v.length < min || v.length > max || /[\0-\x08]/.test(v)) throw new RangeError();
+  if (v.length < min || v.length > max || /[\0-\x08]/.test(v))
+    throw new RangeError();
   return v;
 }
 export function profile(p) {
@@ -37,7 +48,10 @@ export function profile(p) {
   )
     throw new RangeError();
   const d = field(p.until_date, 10, 10);
-  if (!/^20\d\d-\d\d-\d\d$/.test(d) || new Date(d).toISOString().slice(0, 10) !== d)
+  if (
+    !/^20\d\d-\d\d-\d\d$/.test(d) ||
+    new Date(d).toISOString().slice(0, 10) !== d
+  )
     throw new RangeError();
   const form_type = p.form_type ?? "appointment";
   if (!Object.hasOwn(forms, form_type)) throw new RangeError();
@@ -56,7 +70,12 @@ export function profile(p) {
   };
 }
 export function requestData(p, owner) {
-  if (!phone(p.phone) || !Object.hasOwn(plans, p.plan) || p.url || p.ack !== "on")
+  if (
+    !phone(p.phone) ||
+    !Object.hasOwn(plans, p.plan) ||
+    p.url ||
+    p.ack !== "on"
+  )
     throw new RangeError();
   const form = owner?.form_type || "inquiry";
   let preferred = null;
@@ -88,7 +107,22 @@ export function renew(date, months) {
     day = d.getUTCDate();
   d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() + months);
-  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  const last = new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
+  ).getUTCDate();
   d.setUTCDate(Math.min(day, last));
   return d.toISOString().slice(0, 10);
 }
+
+export const kinds = {
+  gift: "Hediye kart",
+  extra: "Ek kart",
+  custom: "Özel tasarım",
+};
+export const steps = {
+  requested: "Talep alındı",
+  design: "Tasarımda",
+  ready: "Hazır",
+  delivered: "Teslim edildi",
+  cancelled: "İptal",
+};

@@ -23,3 +23,12 @@ END;
 CREATE TRIGGER IF NOT EXISTS log_change AFTER UPDATE ON profiles WHEN old.plan<>new.plan OR old.state<>new.state OR old.until_date<>new.until_date BEGIN
  INSERT INTO changes(slug,plan,state,until_date) VALUES(new.slug,new.plan,new.state,new.until_date);
 END;
+
+CREATE TABLE IF NOT EXISTS card_jobs (
+ id TEXT PRIMARY KEY, profile TEXT NOT NULL REFERENCES profiles(slug),
+ kind TEXT NOT NULL CHECK(kind IN ('gift','extra','custom')),
+ brief TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'requested',
+ created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_gift ON card_jobs(profile) WHERE kind='gift' AND status!='cancelled';
+CREATE INDEX IF NOT EXISTS jobs_profile ON card_jobs(profile,created);

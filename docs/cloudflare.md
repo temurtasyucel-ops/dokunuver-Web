@@ -5,7 +5,7 @@
 - Ana siteyi dokunuver-web Worker sunar. Kaynak kod business/ dizinindedir. Web sitesi, kayıt sistemi ve otomasyon başvuruları /basvuru adresinden alınır.
 - D1 veritabanı dokunuver-isletme, DB bağlaması üzerinden kullanılır. İlk kurulum şeması business/schema.sql dosyasındadır. Profil, abonelik değişiklikleri, talepler ve kısa süreli hız sınırı kayıtları ayrı tablolarda tutulur.
 - /yonetim için Supabase Auth kullanılır. supabase/dokunuver-manager.sql yalnızca oturum sahibinin site_admins kaydını sınar. PUBLIC_KEY herkese açık Dokunuver anahtarıdır.
-- NFC bağlaması dokunuver-nfc Worker’ına gider. Bu Worker, Next.js uygulamasını ve statik dosyaları sunar. /nfc, /urunler, /x, /i, /panel ve /api yolları korunur. NFC Worker’ının bağımsız workers.dev adresi kapalı tutulur.
+- NFC bağlaması dokunuver-nfc Worker’ına gider. Bu Worker, Next.js uygulamasını ve statik dosyaları sunar. /x, /i, /panel ve /api yolları korunur. NFC Worker’ının bağımsız workers.dev adresi kapalı tutulur.
 - Alan adının bütün yolları dokunuver-web’e gider. Yeni Worker içinde Vercel’e geri dönüş yoktur. METUnic kaynak ad sunucuları ns1.metunic.com.tr ve ns2.metunic.com.tr idi. Cloudflare hedefleri bailey.ns.cloudflare.com ve ignat.ns.cloudflare.com. Eski A kaydı 216.198.79.1 idi. Geri dönüş gerekirse önce mevcut Vercel yayınını kontrol edin.
 
 ## Yönetim
@@ -26,4 +26,4 @@ NFC derlemesinden önce NEXT_PUBLIC_SUPABASE_URL ve NEXT_PUBLIC_SUPABASE_PUBLISH
 
 Workers API ile dokunuver-nfc yayını için .open-next/assets dosyalarını ASSETS bağlamasıyla yükleyin. scripts/asset-manifest.mjs manifest üretir. scripts/upload-bucket.mjs yalnızca Cloudflare’ın geçici yükleme oturumu için yardımcıdır. Uyumluluk tarihi 2026-08-06, bayraklar nodejs_compat ve global_fetch_strictly_public. Sunucu anahtarı SUPABASE_SECRET_KEY sadece NFC Worker içinde şifreli olarak saklanır. Güncellemede secret_text bağlamalarını koruyun. Ana site uyumluluk tarihi 2026-09-01. Derleme yayımlama yapmaz.
 
-Eski scripts/store-preview.mjs yalnızca sabit kataloglu deneme sürümüne aittir. Üretim kaynağı olarak kullanılmaz.
+Eski mağaza önizlemesi ve /urunler yolları /nfc bilgilendirme sayfasına yönlenir. /yonetim altında işletmeyi açıp NFC kartları bölümünden hediye, ek kart ve tasarım işlerini yönetin. Yalnızca yönetici hediye tanımlar ve durum değiştirir. İptal edilen hediye yeniden tanımlanabilir. Bu akış ücret tahsil etmez.
