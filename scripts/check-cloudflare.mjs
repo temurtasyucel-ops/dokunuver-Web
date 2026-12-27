@@ -20,7 +20,7 @@ const runtime = new Miniflare({
 });
 try {
   for (const route of ["/nfc","/urunler/iban","/i/demo","/panel/login","/images/google-yorum-nfc.png"]) {
-    const response = await runtime.dispatchFetch("https://example.com"+route);
+    const response = await runtime.dispatchFetch("https://example.com"+route,{redirect:"manual"});
     if (route === "/nfc" || route.startsWith("/urunler/")) {
       assert.ok([307,308].includes(response.status), route);
       assert.equal(new URL(response.headers.get("location"), "https://example.com").pathname, "/nfc");
