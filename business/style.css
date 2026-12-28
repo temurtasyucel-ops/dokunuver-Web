@@ -2,11 +2,11 @@
   box-sizing: border-box;
 }
 :root {
-  --ink: #32151d;
-  --red: #a80000;
-  --muted: #705961;
-  --line: #ebdbe1;
-  --rose: #ffebf2;
+  --ink: #10234a;
+  --accent: #1453ce;
+  --muted: #506380;
+  --line: #d6e3f4;
+  --tint: #e7f2ff;
 }
 html {
   scroll-behavior: smooth;
@@ -14,7 +14,7 @@ html {
 }
 body {
   margin: 0;
-  background: #fff9fb;
+  background: #f7faff;
   color: var(--ink);
   font:
     16px/1.55 "Segoe UI",
@@ -37,7 +37,7 @@ summary {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 3px solid #9d355a;
+  outline: 3px solid #1265dc;
   outline-offset: 4px;
 }
 header,
@@ -69,9 +69,10 @@ header {
   letter-spacing: -1.7px;
   gap: 7px;
 }
-.brand i,
+.brand img { width: 1.42em; height: auto; }
+.brand b { color: var(--accent); font-weight: inherit; }
 .mark i {
-  color: var(--red);
+  color: var(--accent);
   font: normal 38px/1 Georgia;
 }
 nav,
@@ -83,7 +84,7 @@ footer,
 nav a:hover,
 footer a:hover,
 .under:hover {
-  color: var(--red);
+  color: var(--accent);
 }
 button,
 .btn {
@@ -95,7 +96,7 @@ button,
   font-weight: 600;
 }
 .btn {
-  background: var(--red);
+  background: var(--accent);
   color: white;
   display: inline-flex;
   align-items: center;
@@ -109,7 +110,7 @@ button,
   min-height: 42px;
 }
 .btn:hover {
-  background: #75062b;
+  background: #0d399a;
 }
 button:disabled {
   opacity: 0.6;
@@ -138,7 +139,7 @@ article > span {
   font-size: 12px;
   letter-spacing: 0.13em;
   font-weight: 700;
-  color: var(--red);
+  color: var(--accent);
 }
 h1,
 h2,
@@ -159,7 +160,7 @@ h1 {
 }
 em {
   font-family: Georgia, serif;
-  color: var(--red);
+  color: var(--accent);
   font-weight: 400;
   letter-spacing: -0.065em;
 }
@@ -189,7 +190,7 @@ p {
   display: grid;
   place-items: center;
   min-height: 550px;
-  background: linear-gradient(135deg, #ffe7ed, #f5bfd2);
+  background: linear-gradient(135deg, #e0f9ff, #94bdff);
   border-radius: 36px;
   padding: 52px 0 82px;
 }
@@ -202,7 +203,7 @@ p {
   aspect-ratio: 1;
   transform: rotate(26deg);
   background: repeating-conic-gradient(
-    #fff3d9aa 0deg 13deg,
+    #ffffff70 0deg 13deg,
     transparent 13deg 30deg
   );
   border-radius: 50%;
@@ -213,16 +214,16 @@ p {
   border: 6px solid white;
   transform: rotate(-4deg);
   border-radius: 22px;
-  box-shadow: 0 30px 52px -18px #75183b55;
+  box-shadow: 0 30px 52px -18px #10388655;
 }
 .bar {
   font-size: 12px;
-  color: #7c6068;
+  color: #526784;
   padding: 7px 12px 13px;
   justify-content: space-between;
 }
 .bar b {
-  color: #e7a7b9;
+  color: #669be4;
   letter-spacing: 2px;
 }
 .paper {
@@ -270,7 +271,7 @@ p {
   background: #fff;
   border-radius: 19px;
   padding: 18px 26px;
-  box-shadow: 0 15px 38px #50112825;
+  box-shadow: 0 15px 38px #16386225;
   gap: 13px;
 }
 .toast b {
@@ -302,7 +303,7 @@ article,
 .contact {
   border-radius: 25px;
   padding: clamp(22px, 3vw, 44px);
-  background: var(--rose);
+  background: var(--tint);
 }
 .tiles article {
   display: flex;
@@ -320,10 +321,10 @@ article,
   margin-bottom: 24px;
 }
 .tiles article:nth-child(2) {
-  background: #ffedda;
+  background: #daf6fa;
 }
 .tiles article:nth-child(3) {
-  background: #eae5fa;
+  background: #e5eaff;
 }
 .steps h3 {
   font-size: 24px;
@@ -366,10 +367,10 @@ select,
 textarea {
   width: 100%;
   min-width: 0;
-  border: 1px solid #ddcbd2;
+  border: 1px solid #bed0e9;
   border-radius: 10px;
   padding: 12px;
-  background: #fffbfc;
+  background: #fcfdff;
   font-weight: 400;
   font-size: 16px;
 }
@@ -386,7 +387,7 @@ textarea {
   width: 18px;
   height: 18px;
   flex: none;
-  accent-color: var(--red);
+  accent-color: var(--accent);
 }
 .check a,
 #desk a {
@@ -394,9 +395,9 @@ textarea {
 }
 [role="status"]:not(:empty),
 [role="alert"]:not(:empty) {
-  background: var(--rose);
+  background: var(--tint);
   padding: 12px;
-  color: var(--red);
+  color: var(--accent);
   font-weight: 600;
 }
 #desk [role="status"]:not(:empty) {
@@ -479,9 +480,7 @@ footer .brand {
   .brand {
     font-size: 23px;
   }
-  .brand i {
-    font-size: 29px;
-  }
+
   .btn {
     font-size: 14px;
     padding: 10px 16px;
@@ -553,7 +552,7 @@ footer .brand {
 .service .steps {
   border-radius: 22px;
   padding: clamp(22px, 4vw, 50px);
-  background: var(--rose);
+  background: var(--tint);
 }
 .service .steps h3:first-child {
   margin-top: 0;
@@ -576,7 +575,7 @@ select[aria-label="Durum filtresi"] {
 
 .gift {
   padding: 24px 32px;
-  background: #ffedf5;
+  background: #edf6ff;
   border-radius: 18px;
   display: flex;
   justify-content: space-between;
@@ -585,13 +584,13 @@ select[aria-label="Durum filtresi"] {
 }
 .job {
   padding: 16px 0;
-  border-top: 1px solid #dfc2ce;
+  border-top: 1px solid #bdd5ef;
 }
 #desk .notice:not(:empty) {
   position: fixed;
   bottom: 16px;
   right: 5%;
-  box-shadow: 0 4px 20px #42122822;
+  box-shadow: 0 4px 20px #12376522;
   max-width: 90%;
   border-radius: 14px;
 }
@@ -621,11 +620,11 @@ select[aria-label="Durum filtresi"] {
 .metrics strong {
   display: block;
   font-size: 32px;
-  color: var(--red);
+  color: var(--accent);
 }
 .metrics button:hover,
 .sections button:hover {
-  box-shadow: 0 0 0 2px var(--red);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .tools {
   width: 100%;

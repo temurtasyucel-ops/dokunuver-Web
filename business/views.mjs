@@ -1,3 +1,4 @@
+export const logo = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" width=\"64\" height=\"64\"><title>Dokunuver</title><defs><linearGradient id=\"blue\" x2=\".8\" y2=\"1\"><stop stop-color=\"#2784ff\"/><stop offset=\"1\" stop-color=\"#133ebb\"/></linearGradient></defs><path fill=\"url(#blue)\" d=\"M12 4h17c15 0 26 9 29 21H43c-3-5-8-8-15-8H18v30h10c7 0 12-3 15-8h15C55 51 44 60 29 60H12a7 7 0 0 1-7-7V11a7 7 0 0 1 7-7Z\"/><circle cx=\"32\" cy=\"32\" r=\"7\" fill=\"#09add8\"/><path d=\"M46 32h12\" stroke=\"#09add8\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>";
 import { plans, forms, today } from "./model.mjs";
 const esc = (s) =>
   String(s)
@@ -14,9 +15,10 @@ export const page = (
 ) => `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(heading)} | Dokunuver</title><meta name="description" content="${esc(description)}">
 ${adminKey ? `<meta name="robots" content="noindex"><meta name="public-key" content="${esc(adminKey)}">` : ""}
+<link rel="icon" type="image/svg+xml" href="/dokunuver.svg"><meta name="theme-color" content="#10234a">
 <link rel="stylesheet" href="/isletme.css"><script defer src="/isletme.js"></script></head>
-<body><header><a class="brand" href="/"><i>✳</i>dokunuver</a>${adminKey ? '<a href="/">Siteye dön ↗</a>' : `<nav><a href="/#cozumler">Çözümler</a><a href="/isletme/demo">Örnek profil</a><a href="/#surec">Nasıl çalışır?</a></nav><a class="btn dark" href="/#basla">Teklif al ↗</a>`}</header>
-<main>${content}</main><footer><a class="brand" href="/"><i>✳</i>dokunuver</a><a href="/#cozumler">Hizmetler</a><a href="/isletme/demo">Örnek profil</a><a href="/nfc">Hediye ve özel NFC</a><a href="/kvkk">KVKK</a><a href="/gizlilik">Gizlilik</a><a href="/yonetim">Yönetim</a></footer></body></html>`;
+<body><header><a class="brand" href="/"><img src="/dokunuver.svg" width="40" height="40" alt=""><span>dokunu<b>ver</b></span></a>${adminKey ? '<a href="/">Siteye dön ↗</a>' : `<nav><a href="/#cozumler">Çözümler</a><a href="/isletme/demo">Örnek profil</a><a href="/#surec">Nasıl çalışır?</a></nav><a class="btn dark" href="/#basla">Teklif al ↗</a>`}</header>
+<main>${content}</main><footer><a class="brand" href="/"><img src="/dokunuver.svg" width="40" height="40" alt=""><span>dokunu<b>ver</b></span></a><a href="/#cozumler">Hizmetler</a><a href="/isletme/demo">Örnek profil</a><a href="/nfc">Hediye ve özel NFC</a><a href="/kvkk">KVKK</a><a href="/gizlilik">Gizlilik</a><a href="/yonetim">Yönetim</a></footer></body></html>`;
 
 function form(owner = "", demo = false, kind = "inquiry", chosen = "web") {
   return `<form id="lead" data-profile="${esc(owner)}">

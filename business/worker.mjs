@@ -1,5 +1,5 @@
 import { progress, field, legacy } from "./model.mjs";
-import { cardInfo } from "./views.mjs";
+import { cardInfo, logo } from "./views.mjs";
 import { kinds, steps } from "./model.mjs";
 import { live, profile, requestData, stages, today } from "./model.mjs";
 import { page, home, publicProfile, admin, paths, service } from "./views.mjs";
@@ -99,6 +99,7 @@ async function handle(req, env) {
     if (section)
       return Response.redirect(url.origin + "/yonetim#" + section, 302);
   }
+  if (get && ["/dokunuver.svg", "/favicon.ico"].includes(path)) return response(logo, "image/svg+xml");
   const key = Object.keys(paths).find((k) => paths[k] === path);
   if (get && key) return html(service(key));
   if (get && path === "/robots.txt")
