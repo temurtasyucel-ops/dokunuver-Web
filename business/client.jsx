@@ -1,5 +1,11 @@
-import { progress, legacy } from "./model.mjs";
+import { progress, legacy as originalTools } from "./model.mjs";
 import { createPanelClient } from "../lib/panel-client.mjs";
+const legacy = {
+  ...originalTools,
+  summary: ["İşletme özeti", "/panel/ozet"],
+  bulk: ["Toplu işlemler", "/panel/toplu-islemler"],
+  store: ["Site yönetimi", "/panel/site-yonetimi"],
+};
 const shared =
   document.querySelector("#desk") &&
   createPanelClient({
@@ -295,6 +301,9 @@ function Work({ kind, db, busy, save, customer }) {
   );
 }
 function Desk() {
+  const [token, setToken] = useState(
+    localStorage.getItem("dokunuver_access_token") || "",
+  );
   const [section, go] = useState(location.hash.slice(1) || "overview"),
     [customer, setCustomer] = useState(""),
     [search, searchFor] = useState("");
@@ -321,9 +330,6 @@ function Desk() {
       window.removeEventListener("storage", sync);
     };
   }, [token]);
-  const [token, setToken] = useState(
-    localStorage.getItem("dokunuver_access_token") || "",
-  );
   const [db, setDb] = useState(null),
     [msg, setMsg] = useState(""),
     [busy, setBusy] = useState(false);
@@ -626,9 +632,11 @@ function Desk() {
       )}
       {db.admin && (tab === "cards" || Object.hasOwn(legacy, tab)) && (
         <>
-          <div class="actions">
+          <div class="actions tool-tabs">
             {Object.entries(legacy).map(([k, [name]]) => (
-              <button onClick={() => nav(k)}>{name}</button>
+              <button aria-pressed={tab === k} onClick={() => nav(k)}>
+                {name}
+              </button>
             ))}
           </div>
           {Object.hasOwn(legacy, tab) && (

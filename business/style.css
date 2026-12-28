@@ -69,8 +69,14 @@ header {
   letter-spacing: -1.7px;
   gap: 7px;
 }
-.brand img { width: 1.42em; height: auto; }
-.brand b { color: var(--accent); font-weight: inherit; }
+.brand img {
+  width: 1.42em;
+  height: auto;
+}
+.brand b {
+  color: var(--accent);
+  font-weight: inherit;
+}
 .mark i {
   color: var(--accent);
   font: normal 38px/1 Georgia;
@@ -636,4 +642,66 @@ select[aria-label="Durum filtresi"] {
 #desk article p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+#admin {
+  padding-block: clamp(18px, 3vw, 36px);
+  border-top: 0;
+}
+#admin h2 {
+  font-size: clamp(28px, 4vw, 42px);
+  margin: 0 0 18px;
+  letter-spacing: -0.045em;
+}
+#desk > div > .actions:first-child {
+  margin-top: 0;
+}
+#desk .tool-tabs {
+  gap: 6px;
+  margin: 12px 0 0;
+}
+#desk .tool-tabs button {
+  font-size: 14px;
+  padding: 9px 13px;
+}
+#desk .tool-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+#desk .tools {
+  display: block;
+}
+@media (max-width: 680px) {
+  #desk .sections,
+  #desk .tool-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin: 12px 0;
+  }
+  #desk .sections button,
+  #desk .tool-tabs button {
+    padding: 6px 2px;
+    font-size: 13px;
+    line-height: 1.15;
+    min-height: 44px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+  }
+  #desk .sections button:last-child {
+    grid-column: 1/-1;
+  }
+  #desk > div > .actions:first-child {
+    gap: 8px;
+  }
+  #desk .tools {
+    margin-top: 0;
+  }
+}
+@media (max-width: 359px) {
+  #desk .sections,
+  #desk .tool-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

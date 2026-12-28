@@ -167,6 +167,12 @@ async function handle(req, env) {
           );
         },
       })
+      .on("body", {
+        element(body) {
+          if (req.headers.get("sec-fetch-dest") === "iframe")
+            body.setAttribute("data-embedded-panel", "");
+        },
+      })
       .transform(upstream);
   }
   const find = (slug) =>
