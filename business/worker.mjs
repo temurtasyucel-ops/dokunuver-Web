@@ -4,6 +4,7 @@ import { kinds, steps } from "./model.mjs";
 import { live, profile, requestData, stages, today } from "./model.mjs";
 import { page, home, publicProfile, admin, paths, service } from "./views.mjs";
 import css from "./style.css";
+import panelTheme from "./panel-theme.css";
 import client from "./client.bundle";
 const headers = {
   "cache-control": "no-store",
@@ -99,7 +100,21 @@ async function handle(req, env) {
     if (section)
       return Response.redirect(url.origin + "/yonetim#" + section, 302);
   }
-  if (get && ["/dokunuver.svg", "/favicon.ico"].includes(path)) return response(logo, "image/svg+xml");
+  if (get && ["/dokunuver.svg", "/favicon.ico"].includes(path))
+    return response(logo, "image/svg+xml");
+  if (get && path === "/panel-brand.svg") {
+    const brand = logo
+      .replace(
+        'viewBox="0 0 64 64" width="64" height="64"',
+        'viewBox="0 0 214 44" width="214" height="44"',
+      )
+      .replace("</title>", '</title><g transform="scale(.6875)">')
+      .replace(
+        "</svg>",
+        '</g><text x="50" y="32" font-family="Segoe UI,Arial,sans-serif" font-size="29" font-weight="800" letter-spacing="-1.7" fill="#10234a">dokunu<tspan fill="#1453ce">ver</tspan></text></svg>',
+      );
+    return response(brand, "image/svg+xml");
+  }
   const key = Object.keys(paths).find((k) => paths[k] === path);
   if (get && key) return html(service(key));
   if (get && path === "/robots.txt")
@@ -132,7 +147,27 @@ async function handle(req, env) {
     if (path === "/iletisim")
       return Response.redirect(url.origin + "/#basla", 302);
     if (path === "/nfc/") return Response.redirect(url.origin + "/nfc", 301);
-    return env.NFC.fetch(req);
+    const upstream = await env.NFC.fetch(req);
+    if (
+      req.method !== "GET" ||
+      !/^\/panel(?:\/|$)/.test(path) ||
+      !upstream.headers.get("content-type")?.startsWith("text/html")
+    )
+      return upstream;
+
+    // Keep Next.js markup and hydration intact. Only theme panel documents.
+    return new HTMLRewriter()
+      .on("head", {
+        element(head) {
+          head.append(
+            '<link rel="icon" href="/dokunuver.svg" type="image/svg+xml"><style id="dokunuver-panel">' +
+              panelTheme +
+              "</style>",
+            { html: true },
+          );
+        },
+      })
+      .transform(upstream);
   }
   const find = (slug) =>
     db.prepare("SELECT * FROM profiles WHERE slug=?").bind(slug).first();
